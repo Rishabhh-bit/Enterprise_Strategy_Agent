@@ -1,0 +1,195 @@
+import { useState, useRef, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
+import { Send, Paperclip, Mic, Sparkles } from 'lucide-react';
+import MessageList from '../components/chat/MessageList';
+import './Chat.css';
+
+const SUGGESTIONS = [
+  "Analyze our Q3 churn data and recommend a retention strategy",
+  "Compare our pricing vs top 3 competitors in the EMEA market",
+  "Identify the top 5 at-risk enterprise accounts this quarter",
+  "Summarize our product adoption KPIs and flag weak segments",
+];
+
+// Store generated reports globally (simulate shared state without Redux)
+export const generatedReports = [];
+
+const Chat = () => {
+  const location = useLocation();
+  const user = JSON.parse(localStorage.getItem('esa_user') || '{}');
+  const [messages, setMessages] = useState([]);
+  const [inputText, setInputText] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const bottomRef = useRef(null);
+
+  // Reset chat when "New Chat" button is pressed (it passes a fresh reset key)
+  useEffect(() => {
+    setMessages([]);
+    setInputText('');
+  }, [location.state?.reset]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  const sendMessage = (text) => {
+    const query = text || inputText;
+    if (!query.trim() || isLoading) return;
+    setInputText('');
+
+    const userMsg = { id: Date.now(), role: 'user', content: query };
+    setMessages(prev => [...prev, userMsg]);
+    setIsLoading(true);
+
+    // Simulate AI response
+    setTimeout(() => {
+      const responseMsg = {
+        id: Date.now() + 1,
+        role: 'system',
+        type: 'complex',
+        agentsUsed: ['Search', 'Data Analyst', 'Strategy'],
+        workflow: [
+          { step: 'Retrieving relevant data', status: 'done' },
+          { step: 'Running analysis', status: 'done' },
+          { step: 'Generating strategic recommendations', status: 'done' },
+        ],
+        insight: `Based on an analysis of your query — "${query}" — here are the key findings and strategic recommendations from your enterprise data.`,
+        kpis: [
+          { label: 'Accounts Analyzed', value: '1,240', trend: 'up', trendValue: '+8%' },
+          { label: 'Avg Engagement Score', value: '74%', trend: 'up', trendValue: '+3%' },
+          { label: 'Risk Index', value: '2.1', trend: 'down', trendValue: '-0.4' },
+        ],
+        chartData: [
+          { month: 'Jan', value: 2.8 },
+          { month: 'Feb', value: 3.1 },
+          { month: 'Mar', value: 2.5 },
+          { month: 'Apr', value: 3.9 },
+          { month: 'May', value: 4.2 },
+        ],
+        tableData: {
+          headers: ['Segment', 'Score', 'Status'],
+          rows: [
+            ['Enterprise', '82%', 'Healthy'],
+            ['Mid-Market', '67%', 'At Risk'],
+            ['SMB', '54%', 'Critical'],
+          ],
+        },
+        recommendations: [
+          {
+            title: 'Address Mid-Market Drop-off',
+            description: 'Deploy targeted outreach to mid-market accounts showing usage decline. Assign CSM calls within 7 days.',
+            tag: 'Ops',
+          },
+          {
+            title: 'SMB Onboarding Revamp',
+            description: 'Introduce a guided onboarding flow with automated nudges for SMB tier to improve 30-day activation.',
+            tag: 'Product',
+          },
+        ],
+        reportTitle: query.length > 50 ? query.substring(0, 50) + '...' : query,
+      };
+
+      // Save to global reports list
+      generatedReports.unshift({
+        id: Date.now(),
+        title: responseMsg.reportTitle,
+        description: `Analysis generated for: ${query}`,
+        agents: responseMsg.agentsUsed,
+        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        size: '1.2 MB PDF',
+      });
+
+      setMessages(prev => [...prev, responseMsg]);
+      setIsLoading(false);
+    }, 2000);
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  };
+
+  const isEmpty = messages.length === 0;
+
+  return (
+    <div className="chat-page">
+      {/* Empty state with greeting + suggestions */}
+      {isEmpty && !isLoading && (
+        <div className="chat-empty-state">
+          <div className="empty-greeting">
+            <div className="greeting-icon"><Sparkles size={28} /></div>
+            <h2>Hello, {user.name || 'there'} 👋</h2>
+            <p>Ask ESA anything about your business data, market research, or strategic direction. Try one of these to get started:</p>
+          </div>
+          <div className="suggestion-grid">
+            {SUGGESTIONS.map((s, i) => (
+              <button key={i} className="suggestion-card" onClick={() => sendMessage(s)}>
+                {s}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Messages */}
+      {!isEmpty && (
+        <div className="chat-messages-container">
+          <MessageList messages={messages} />
+          {isLoading && (
+            <div className="ai-thinking">
+              <div className="thinking-dots">
+                <span /><span /><span />
+              </div>
+              <span className="thinking-label">ESA is analyzing your query…</span>
+            </div>
+          )}
+          <div ref={bottomRef} />
+        </div>
+      )}
+
+      {/* Loading state when empty still */}
+      {isEmpty && isLoading && (
+        <div className="chat-messages-container">
+          <div className="ai-thinking">
+            <div className="thinking-dots"><span /><span /><span /></div>
+            <span className="thinking-label">ESA is analyzing your query…</span>
+          </div>
+        </div>
+      )}
+
+      {/* Input */}
+      <div className="chat-input-container">
+        <div className="chat-input-wrapper">
+          <button className="icon-btn attachment-btn" aria-label="Attach File">
+            <Paperclip size={18} />
+          </button>
+          <textarea
+            className="chat-textarea"
+            placeholder="Ask ESA a question, request an analysis, or summarize a document..."
+            value={inputText}
+            onChange={(e) => setInputText(e.target.value)}
+            onKeyDown={handleKeyDown}
+            rows={1}
+          />
+          <button className="icon-btn mic-btn" aria-label="Voice Input">
+            <Mic size={18} />
+          </button>
+          <button
+            className="send-btn"
+            onClick={() => sendMessage()}
+            disabled={!inputText.trim() || isLoading}
+          >
+            <Send size={16} />
+          </button>
+        </div>
+        <div className="input-hint">
+          ESA uses multi-agent intelligence. Responses may take a moment for complex analysis.
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Chat;
