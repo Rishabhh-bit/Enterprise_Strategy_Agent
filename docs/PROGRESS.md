@@ -21,6 +21,7 @@
 | T2.7 | 2026-11-30 | Implemented `Composer.tsx` (`@`, `/`, Enter/Shift+Enter, Esc/Stop, drop target), `lib/runs.ts` SSE client, and wired `Chat.tsx` to T1.4 stub run; simplified `Reports.tsx` to Ledger Briefs view. | `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and Playwright `e2e/stream.spec.ts` (1 passed) all exited 0. |
 | T2.8 | 2026-11-30 | Implemented 5.6 empty states (`Workspace` vs `Set up`) and `/threads/suggestions`, removed `recharts`, `lucide-react`, and legacy CSS/components, added `scripts/ui-audit.mjs` and wired it into CI. | `node scripts/ui-audit.mjs` (0 violations), web `lint`/`typecheck`/`test`/`build` (17 passed), and API `ruff`/`mypy`/`pytest` (8 passed) all exited 0. |
 | T3.1 | 2026-11-30 | Added `files`, `table_profiles`, `results` tables with RLS (`0002_files_results`), S3/MinIO presigned POST + CORS (`esa/storage.py`), `/files/*` endpoints (`routers/files.py`), and real `Sources` page (`Upload.tsx`). | `make migrate`, `ui-audit.mjs`, API `ruff`/`mypy`/`pytest` (8 passed), web checks (17 passed), and Playwright `e2e/upload.spec.ts` (5 MB CSV -> MinIO -> `ready`) all passed. |
+| T3.2 | 2026-11-30 | Implemented tabular ingestion worker (`esa/ingest/tabular.py`, `esa/worker.py` `arq` job): CSV/XLSX/JSON/Parquet -> Parquet, `table_profiles`, PII detection, line-level error reporting; wired to `/files/{id}/complete`. | `ruff check`, `mypy --strict esa`, and `pytest -q` (12 passed, including malformed JSON line error, XLSX+PII, and 1M-row CSV in <1s) all passed. |
 
 ## T0.4 Removed Dead Controls Checklist
 

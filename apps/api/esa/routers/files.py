@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from esa.auth import CurrentUser, append_audit_log, get_current_user, require_role
 from esa.config import get_settings
 from esa.db import SessionLocal, get_db, set_tenant_context
+from esa.ingest.tabular import ingest_tabular_file
 from esa.models import File, TableProfile
 from esa.storage import NoOpVirusScanner, create_presigned_post, delete_object
 
@@ -74,8 +75,17 @@ class FileDetailOut(FileSummary):
     profile: list[ColumnProfileOut]
 
 
-async def _mark_ready_soon(file_id: uuid.UUID, tenant_id: uuid.UUID) -> None:
-    await asyncio.sleep(0.2)
+TABULAR_EXTENSIONS = {".csv", ".xlsx", ".json", ".parquet"}
+
+
+async def _process_uploaded_file(
+    file_id: uuid.UUID, tenant_id: uuid.UUID, filename: str
+) -> None:
+    ext = Path(filename).suffix.lower()
+    if ext in TABULAR_EXTENSIONS:
+        await asyncio.to_thread(ingest_tabular_file, file_id, tenant_id)
+        return
+    await asyncio.sleep(0.1)
     with SessionLocal() as db:
         set_tenant_context(db, tenant_id)
         f = db.scalars(select(File).where(File.id == file_id)).first()
@@ -166,7 +176,7 @@ def complete_upload(
     db.commit()
     db.refresh(f)
 
-    background_tasks.add_task(_mark_ready_soon, f.id, user.tenant_id)
+    background_tasks.add_task(_process_uploaded_file, f.id, user.tenant_id, f.name)
 
     return FileSummary(
         id=str(f.id),
