@@ -39,3 +39,8 @@ jobs:
       - run: ruff check esa tests
       - run: mypy --strict esa
       - run: pytest -q
+      - name: Verify generated schema is up to date
+        working-directory: .
+        run: |
+          python3 scripts/gen_schema.py
+          git diff --exit-code packages/schema

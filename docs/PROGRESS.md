@@ -12,6 +12,7 @@
 | T1.3 | 2026-11-30 | Implemented `DevPasswordProvider` (argon2), `OIDCProvider` stub, JWT access (15m) + rotating refresh (7d) in `httpOnly+Secure+SameSite=Lax` cookies, `/auth/login`, `/auth/logout`, `/me`, `require_role`, and SHA-256 hash-chained `audit_log`. | `ruff check`, `mypy --strict esa`, and `pytest -q` (5 passed: signup/login/failure, cookie flags, 403 role denial, token expiry + rotation) all passed. |
 | T1.4 | 2026-11-30 | Implemented `/threads`, `/threads/{id}`, `/threads/{id}/messages`, `/runs/{id}/events` (SSE stub emitting `plan`, `step_*`, `answer`/`caveats`/`trace` blocks, `done`), and `DELETE /runs/{id}` cancellation. | `ruff check`, `mypy --strict esa`, and `pytest -q` (6 passed, including SSE event order and run cancellation tests) all passed. |
 | T1.5 | 2026-11-30 | Replaced `localStorage` identity with `/me` via TanStack Query (`useSession`, `useLogin`, `useLogout`), added Vite API proxy, route guards, plain sign-in form, and sign-out. | `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and Playwright `e2e/auth.spec.ts` (1 passed) all exited 0. |
+| T2.1 | 2026-11-30 | Implemented `apps/api/esa/blocks.py` (`Message`, `Citation`, `Block` union, `validate_block_order`), `scripts/gen_schema.py`, `pnpm gen:schema`, `packages/schema/blocks.{schema.json,ts}`, and CI schema-diff check. | `pnpm gen:schema`, `ruff check`, `mypy --strict esa`, `pytest -q` (8 passed), and `git diff --exit-code packages/schema` all exited 0. |
 
 ## T0.4 Removed Dead Controls Checklist
 

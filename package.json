@@ -1,0 +1,7 @@
+{
+  "name": "esa-monorepo",
+  "private": true,
+  "scripts": {
+    "gen:schema": "if [ -x apps/api/.venv/bin/python ]; then apps/api/.venv/bin/python scripts/gen_schema.py; else python3 scripts/gen_schema.py; fi"
+  }
+}
