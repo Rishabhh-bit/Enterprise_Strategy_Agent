@@ -7,6 +7,7 @@
 | T0.3 | 2026-11-30 | Fixed chart `dataKey` (`churn` -> `value`) & removed unconditional `%` Y-axis formatter, aligned `data-analyst` pill class, added `Research` pill, fixed `Upload.tsx` import order, deduplicated scroll-to-bottom, replaced Google Fonts CDN with `@fontsource` packages. | `npx tsc --noEmit`, `npm run build` exited 0; `grep -r "fonts.googleapis" dist/ src/` returned no matches. |
 | T0.4 | 2026-11-30 | Removed all dead controls listed in defect 8 (see checklist below). | `npx tsc --noEmit`, `npm run lint`, `npm run build` exited 0; `grep -r "alert(" apps/web/src/` returned no matches. |
 | T0.5 | 2026-11-30 | Added `vitest`, `playwright.config.ts`, `apps/api/pyproject.toml` (`ruff`, `mypy --strict`, `pytest`), `.pre-commit-config.yaml`, and `.github/workflows/ci.yml`. | Web (`npm run lint`, `npm run typecheck`, `npm test`, `npm run build`) and API (`ruff check`, `mypy --strict esa`, `pytest -q`) all exited 0. |
+| T1.1 | 2026-11-30 | Created `infra/compose.yaml` (Postgres+pgvector, Redis, MinIO) and `Makefile` (`up`, `down`, `migrate`, `api`, `web`, `test`). Installed and started `postgresql@18`, `pgvector` (0.8.7), `redis`, and `minio` via Homebrew. | `make up` exited 0; `psql` connected and `CREATE EXTENSION IF NOT EXISTS vector` succeeded (`0.8.7`); `redis-cli ping` returned `PONG`. |
 
 ## T0.4 Removed Dead Controls Checklist
 
