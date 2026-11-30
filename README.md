@@ -1,41 +1,67 @@
-# Enterprise Strategy Agent (ESA) Platform
+# Enterprise Strategy Agent (ESA)
 
-## 🧠 Product Overview
-ESA is a multi-agent enterprise intelligence system designed for strategic analysis, data processing, and document retrieval. This frontend prototype serves as the dashboard interface to interact with the underlying AI agents:
-- Search Agent
-- Data Analyst Agent
-- Research Agent
-- Strategy Agent
+**Strategy answers you can audit.**
 
-## 🎯 Features
-- **Clean Enterprise Aesthetics:** A robust dark-themed UI built with a strict 8px design system, premium typography, and subtle indicators.
-- **Conversational Intelligence:** A specialized chat interface rendering rich, structural responses including tables, KPIs, charts, and execution workflow steps.
-- **Data Integration UI:** Upload documents (drag and drop) and configure integrations with enterprise data sources (SharePoint, AWS S3, SQL).
-- **Reports Dashboard:** Centralized repository for generated analyses and strategic briefs.
-- **Settings & Configurations:** Advanced controls allowing users to tweak agent behaviors and connect SSO (SAML/Okta) services.
+ESA is a conversational enterprise intelligence tool. Connect spreadsheets, databases and documents, then ask questions in plain language. ESA routes each question to specialist agents (Search, Data Analyst, Research, Strategy), runs real computation, and returns a memo-style answer where every number is computed by code and every claim links to evidence.
 
-## 🚀 Tech Stack
-- Frontend Framework: React (Vite)
-- Routing: React Router v6
-- Styling: Plain Vanilla CSS with CSS Variables (Enterprise custom tokens)
-- Icons: Lucide React
-- Charting: Recharts
+## Repository structure
 
-## 💻 Getting Started
+```
+apps/
+  web/          React (Vite + TypeScript) frontend
+  api/          FastAPI backend
+packages/
+  schema/       Generated JSON Schema and TS types (source of truth: apps/api/esa/blocks.py)
+evals/
+  golden/       YAML question sets for evaluation
+  run.py        Eval harness
+infra/
+  compose.yaml  Postgres+pgvector, Redis, MinIO (local dev)
+docs/
+  PROGRESS.md   Build log
+  OPEN_QUESTIONS.md
+```
 
-### Prerequisites
-Make sure you have Node.js (v18+) installed.
+## Prerequisites
 
-### Installation & Launch
-1. Clone the repository and navigate to the root directory `d:\Adya Techology\esa1`
-2. Run installation:
-   ```bash
-   npm install
-   ```
-3. Start the development server:
-   ```bash
-   npm run dev
-   ```
-4. Access the platform at http://localhost:5173
+- Node.js 18+
+- Python 3.12+
+- Docker and Docker Compose
 
-Enjoy the Enterprise Strategy Agent interface!
+## Quick start
+
+```bash
+# Start infrastructure (Postgres, Redis, MinIO)
+make up
+
+# Run the API
+make api
+
+# Run the web app
+make web
+```
+
+### Web app only (no backend)
+
+```bash
+cd apps/web
+npm install
+npm run dev
+# Open http://localhost:5173
+```
+
+### Run tests
+
+```bash
+make test
+```
+
+## Environment
+
+Copy `.env.example` and fill in values:
+
+```bash
+cp .env.example .env
+```
+
+See `.env.example` for all required variables.
