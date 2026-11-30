@@ -1,28 +1,68 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ExhibitBlock as ExhibitBlockType } from '../../../../../packages/schema/blocks.ts';
+import PlotChart, { exportPlotPng, serializePlotSvg } from './PlotChart.tsx';
 
 interface Props {
   block: ExhibitBlockType;
   rows?: Record<string, unknown>[];
 }
 
+function downloadBlob(content: string, mime: string, filename: string): void {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 const Exhibit = ({ block, rows = [] }: Props) => {
   const [showData, setShowData] = useState(block.kind === 'table');
+  const svgRef = useRef<SVGSVGElement | null>(null);
 
   const cols = rows.length > 0 ? Object.keys(rows[0]) : Object.values(block.encoding).map(String);
+
+  const handleExportSvg = () => {
+    if (!svgRef.current) return;
+    downloadBlob(
+      serializePlotSvg(svgRef.current),
+      'image/svg+xml;charset=utf-8',
+      `${block.result_id}.svg`
+    );
+  };
+
+  const handleExportPng = () => {
+    if (!svgRef.current) return;
+    exportPlotPng(svgRef.current, `${block.result_id}.png`);
+  };
 
   return (
     <figure className="ledger-exhibit">
       <div className="exhibit-header">
         <figcaption className="exhibit-caption">{block.caption}</figcaption>
         <div className="exhibit-actions">
-          <button type="button" onClick={() => setShowData((v) => !v)}>
-            {showData ? 'View chart' : 'View data'}
-          </button>
+          {block.kind !== 'table' && (
+            <>
+              <button type="button" onClick={() => setShowData((v) => !v)}>
+                {showData ? 'View chart' : 'View data'}
+              </button>
+              {!showData && rows.length > 0 && (
+                <>
+                  <button type="button" onClick={handleExportSvg}>
+                    Export SVG
+                  </button>
+                  <button type="button" onClick={handleExportPng}>
+                    Export PNG
+                  </button>
+                </>
+              )}
+            </>
+          )}
         </div>
       </div>
 
-      {showData || rows.length === 0 ? (
+      {showData || rows.length === 0 || block.kind === 'table' ? (
         <table>
           <thead>
             <tr>
@@ -56,9 +96,7 @@ const Exhibit = ({ block, rows = [] }: Props) => {
           </tbody>
         </table>
       ) : (
-        <div className="exhibit-chart-slot muted mono">
-          Chart ({block.kind}) for {block.result_id}
-        </div>
+        <PlotChart kind={block.kind} rows={rows} encoding={block.encoding} svgRef={svgRef} />
       )}
     </figure>
   );

@@ -16,6 +16,7 @@
 | T2.2 | 2026-11-30 | Created `styles/tokens.css`, `styles/base.css`, `lib/theme.ts`, `ui/icons.tsx`, updated `Login.css` & `Settings.tsx` with Ledger tokens and theme selector, added `e2e/a11y.spec.ts`. | `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and Playwright `@axe-core/playwright` (`light` & `dark` themes, 2 passed) all exited 0. |
 | T2.3 | 2026-11-30 | Created `Rail.tsx`, `Shell.tsx`, `Shell.css`, `lib/uiStore.ts` (Zustand), `Watches.tsx`, responsive 3-col / bottom-sheet / top-menu layout, and `e2e/shell.spec.ts`. | `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and `e2e/shell.spec.ts` (screenshots at 1440, 1024, 390 saved to `docs/screens/`) all passed. |
 | T2.4 | 2026-11-30 | Created Ledger block components (`AnswerBlock`, `FiguresRow`, `Exhibit`, `BriefBlock`, `Caveats`, `Trace`, `Turn`, `assertBlockOrder`) and JSON fixtures in `apps/web/src/fixtures/`. | `npm run lint`, `npm run typecheck`, `npm test` (9 passed, 7 snapshots), and `npm run build` all exited 0. |
+| T2.5 | 2026-11-30 | Implemented Observable Plot renderer (`PlotChart.tsx`) for line, bar, pie, scatter, heatmap, funnel, waterfall, and table exhibits with View data toggle and SVG/PNG export. | `npm run lint`, `npm run typecheck`, `npm test` (17 passed, all 7 chart kinds + table + SVG parse), and `npm run build` all exited 0. |
 
 ## T0.4 Removed Dead Controls Checklist
 
