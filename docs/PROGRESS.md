@@ -25,6 +25,7 @@
 | T3.3 | 2026-11-30 | Implemented SQL sandbox (`esa/sandbox.py`) with `sqlglot` `SELECT`/`WITH` allow-list, forbidden table/file/network function blocking, DuckDB external-access lock, 20s timeout, and 10k/100 row caps. | `ruff check`, `mypy --strict esa`, and `pytest -q` (30 passed, including 15-case attack corpus) all passed. |
 | T3.4 | 2026-11-30 | Implemented `LLMClient` (`esa/llm/`), vetted analytics helpers (`esa/analytics/`), `AnalystAgent` (`esa/agents/analyst.py`), `esa/demo_data.py`, 30-question `evals/golden/sales_saas.yaml`, and `evals/run.py`. | `ruff check`, `mypy --strict esa`, `pytest -q` (32 passed), and `evals/run.py` (30/30 = 100% numeric accuracy, 100% citation validity, p95 17.96ms) all passed. |
 | T3.5 | 2026-11-30 | Implemented R1 grounding (`esa/grounding.py`: `ground`, `format_scalar`, `ground_with_retry`, `build_fallback_figures`) with unit tests (`tests/test_grounding.py`). | `ruff check`, `mypy --strict esa`, and `pytest -q` (36 passed) all passed. |
+| T3.6 | 2026-11-30 | Implemented router (`orchestrator/router.py`), DAG mapping (`orchestrator/graphs.py`), analysis executor (`orchestrator/executor.py`) with `run_steps` & `results` persistence, `/results/{id}/rows`, `/citations/{id}`, and wired `/runs/{id}/events` + `/threads/suggestions`. | `ruff check`, `mypy --strict esa`, and `pytest -q` (37 passed, including `test_e2e_upload_csv_ask_question_and_trace_results`) all passed. |
 
 ## T0.4 Removed Dead Controls Checklist
 

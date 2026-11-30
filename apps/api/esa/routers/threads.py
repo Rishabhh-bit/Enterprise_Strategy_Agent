@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session
 
 from esa.auth import CurrentUser, get_current_user
 from esa.db import SessionLocal, get_db, set_tenant_context
-from esa.models import Message, Run, Thread
+from esa.models import File, Message, Run, TableProfile, Thread
+from esa.orchestrator.executor import execute_analysis_run
 
 router = APIRouter(tags=["threads"])
 
@@ -110,8 +111,31 @@ def create_thread(
 @router.get("/threads/suggestions")
 def thread_suggestions(
     user: Annotated[CurrentUser, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
 ) -> dict[str, list[object]]:
-    return {"sources": [], "suggestions": []}
+    set_tenant_context(db, user.tenant_id)
+    ready_files = db.scalars(
+        select(File).where(File.status == "ready").order_by(desc(File.created_at))
+    ).all()
+    sources: list[dict[str, object]] = []
+    suggestions: list[str] = []
+    for f in ready_files:
+        profs = db.scalars(select(TableProfile).where(TableProfile.file_id == f.id)).all()
+        sources.append(
+            {
+                "id": str(f.id),
+                "name": f.name,
+                "row_count": len(profs),
+                "updated_at": f.created_at.strftime("%Y-%m-%d %H:%M"),
+            }
+        )
+    if ready_files:
+        suggestions = [
+            "What was overall churn in Q3 2026?",
+            "What is total MRR by segment?",
+            "How many accounts are on each plan?",
+        ]
+    return {"sources": list(sources), "suggestions": list(suggestions)}
 
 
 @router.get("/threads/{thread_id}", response_model=ThreadDetailOut)
@@ -231,7 +255,20 @@ async def stream_run_events(
 
     thread_id_str = str(run.route.get("thread_id", ""))
     thread_id = uuid.UUID(thread_id_str)
+    scope = dict(run.route.get("scope", {}))
     tenant_id = user.tenant_id
+    user_msg = db.scalars(select(Message).where(Message.id == run.message_id)).first()
+    question_text = (
+        str(user_msg.blocks[0].get("text", ""))
+        if user_msg and user_msg.blocks
+        else ""
+    )
+    has_ready_parquet = (
+        db.scalars(
+            select(File).where(File.status == "ready", File.parquet_path.is_not(None)).limit(1)
+        ).first()
+        is not None
+    )
 
     async def event_stream() -> AsyncGenerator[str, None]:
         def is_cancelled() -> bool:
@@ -241,6 +278,21 @@ async def stream_run_events(
                 set_tenant_context(check_db, tenant_id)
                 r = check_db.scalars(select(Run).where(Run.id == run_id)).first()
                 return r is not None and r.status == "cancelled"
+
+        if has_ready_parquet:
+            async for ev_name, ev_data in execute_analysis_run(
+                run_id=run_id,
+                thread_id=thread_id,
+                tenant_id=tenant_id,
+                user_id=user.id,
+                user_email=user.email,
+                user_role=user.role,
+                question=question_text,
+                scope=scope,
+                is_cancelled=is_cancelled,
+            ):
+                yield _format_sse(ev_name, ev_data)
+            return
 
         yield _format_sse(
             "plan",

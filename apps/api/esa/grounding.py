@@ -1,5 +1,5 @@
 import re
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from typing import Any, Protocol
 
 from esa.blocks import FigureItem, FiguresBlock
@@ -40,7 +40,7 @@ def format_scalar(value: Any, fmt: str | None) -> str:
     raise GroundingError(f"Unknown format specifier: {fmt}")
 
 
-def ground(text: str, results: dict[str, HasScalars]) -> str:
+def ground(text: str, results: Mapping[str, HasScalars]) -> str:
     matches = list(PLACEHOLDER_RE.finditer(text))
     for m in matches:
         result_id, field, fmt = m.group(1), m.group(2), m.group(3)
@@ -65,7 +65,7 @@ def ground(text: str, results: dict[str, HasScalars]) -> str:
     return PLACEHOLDER_RE.sub(_replace, text)
 
 
-def build_fallback_figures(results: dict[str, HasScalars]) -> FiguresBlock | None:
+def build_fallback_figures(results: Mapping[str, HasScalars]) -> FiguresBlock | None:
     items: list[FigureItem] = []
     for res_id, res in results.items():
         for k, v in res.scalars.items():
@@ -81,7 +81,7 @@ def build_fallback_figures(results: dict[str, HasScalars]) -> FiguresBlock | Non
 
 async def ground_with_retry(
     initial_text: str,
-    results: dict[str, HasScalars],
+    results: Mapping[str, HasScalars],
     reprompt: Callable[[str], Awaitable[str]],
     on_failure: Callable[[str], None] | None = None,
 ) -> tuple[str | None, FiguresBlock | None, str | None]:

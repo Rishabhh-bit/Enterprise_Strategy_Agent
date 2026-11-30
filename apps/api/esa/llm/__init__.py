@@ -150,9 +150,7 @@ class StubLLMClient:
         ql = q.lower()
 
         # Golden-eval & SaaS demo SQL patterns against real DuckDB tables
-        if "sales_saas" in tables or {"accounts", "monthly_usage", "churn_events"}.issubset(
-            set(tables)
-        ):
+        if "sales_saas" in tables or "accounts" in tables:
             sql, scalars = self._saas_sql(ql, tables)
             return {
                 "steps": [
@@ -173,7 +171,7 @@ class StubLLMClient:
                     "id": "m1",
                     "purpose": q,
                     "sql": f"SELECT COUNT(*) AS row_count FROM {tbl}",
-                    "scalars": [{"name": "row_count", "expr": "COUNT(*)"}],
+                    "scalars": [{"name": "row_count", "expr": "MAX(row_count)"}],
                 }
             ]
         }
