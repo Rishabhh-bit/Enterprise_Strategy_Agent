@@ -1,0 +1,263 @@
+import asyncio
+import uuid
+from datetime import datetime
+from pathlib import Path
+from typing import Annotated, Any
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from pydantic import BaseModel
+from sqlalchemy import desc, select
+from sqlalchemy.orm import Session
+
+from esa.auth import CurrentUser, append_audit_log, get_current_user, require_role
+from esa.config import get_settings
+from esa.db import SessionLocal, get_db, set_tenant_context
+from esa.models import File, TableProfile
+from esa.storage import NoOpVirusScanner, create_presigned_post, delete_object
+
+router = APIRouter(tags=["files"])
+
+MAX_UPLOAD_BYTES = 200 * 1024 * 1024
+
+ALLOWED_EXTENSIONS = {".csv", ".xlsx", ".json", ".parquet", ".pdf", ".docx", ".pptx", ".txt"}
+ARCHIVE_EXTENSIONS = {".zip", ".tar", ".gz", ".tgz", ".bz2", ".7z", ".rar"}
+ALLOWED_MIMES = {
+    "text/csv",
+    "application/csv",
+    "application/vnd.ms-excel",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/json",
+    "application/octet-stream",
+    "application/parquet",
+    "application/pdf",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "text/plain",
+}
+
+_require_writer = require_role("Owner", "Admin", "Analyst")
+
+
+class UploadUrlRequest(BaseModel):
+    name: str
+    mime: str
+    bytes: int
+
+
+class UploadUrlResponse(BaseModel):
+    file_id: str
+    url: str
+    fields: dict[str, Any]
+
+
+class FileSummary(BaseModel):
+    id: str
+    name: str
+    mime: str
+    bytes: int
+    status: str
+    error: str | None
+    created_at: datetime
+
+
+class ColumnProfileOut(BaseModel):
+    column_name: str
+    dtype: str
+    null_rate: float
+    distinct_count: int
+    min_value: str | None
+    max_value: str | None
+    is_pii: bool
+
+
+class FileDetailOut(FileSummary):
+    profile: list[ColumnProfileOut]
+
+
+async def _mark_ready_soon(file_id: uuid.UUID, tenant_id: uuid.UUID) -> None:
+    await asyncio.sleep(0.2)
+    with SessionLocal() as db:
+        set_tenant_context(db, tenant_id)
+        f = db.scalars(select(File).where(File.id == file_id)).first()
+        if f is not None and f.status == "processing":
+            f.status = "ready"
+            db.commit()
+
+
+@router.post("/files/upload-url", response_model=UploadUrlResponse)
+def request_upload_url(
+    body: UploadUrlRequest,
+    user: Annotated[CurrentUser, Depends(_require_writer)],
+    db: Annotated[Session, Depends(get_db)],
+) -> UploadUrlResponse:
+    ext = Path(body.name).suffix.lower()
+    if ext in ARCHIVE_EXTENSIONS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Archive files are not permitted",
+        )
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported file extension: {ext or 'none'}",
+        )
+    if body.mime not in ALLOWED_MIMES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported MIME type: {body.mime}",
+        )
+    if body.bytes <= 0 or body.bytes > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"File size must be between 1 and {MAX_UPLOAD_BYTES} bytes",
+        )
+
+    set_tenant_context(db, user.tenant_id)
+    file_id = uuid.uuid4()
+    safe_name = Path(body.name).name
+    storage_key = f"{user.tenant_id}/uploads/{file_id}/{safe_name}"
+
+    post = create_presigned_post(storage_key, body.mime, MAX_UPLOAD_BYTES)
+
+    db.add(
+        File(
+            id=file_id,
+            tenant_id=user.tenant_id,
+            name=safe_name,
+            mime=body.mime,
+            bytes=body.bytes,
+            status="uploaded",
+            storage_path=storage_key,
+            uploaded_by=user.id,
+        )
+    )
+    append_audit_log(
+        db=db,
+        tenant_id=user.tenant_id,
+        actor=user.email,
+        action="file.upload_url",
+        target=f"file:{file_id}",
+    )
+    db.commit()
+
+    return UploadUrlResponse(
+        file_id=str(file_id),
+        url=str(post["url"]),
+        fields=dict(post["fields"]),
+    )
+
+
+@router.post("/files/{file_id}/complete", response_model=FileSummary)
+def complete_upload(
+    file_id: uuid.UUID,
+    background_tasks: BackgroundTasks,
+    user: Annotated[CurrentUser, Depends(_require_writer)],
+    db: Annotated[Session, Depends(get_db)],
+) -> FileSummary:
+    set_tenant_context(db, user.tenant_id)
+    f = db.scalars(select(File).where(File.id == file_id)).first()
+    if f is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
+
+    settings = get_settings()
+    NoOpVirusScanner().scan(settings.s3_bucket, f.storage_path)
+
+    f.status = "processing"
+    db.commit()
+    db.refresh(f)
+
+    background_tasks.add_task(_mark_ready_soon, f.id, user.tenant_id)
+
+    return FileSummary(
+        id=str(f.id),
+        name=f.name,
+        mime=f.mime,
+        bytes=f.bytes,
+        status=f.status,
+        error=f.error,
+        created_at=f.created_at,
+    )
+
+
+@router.get("/files", response_model=list[FileSummary])
+def list_files(
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[FileSummary]:
+    set_tenant_context(db, user.tenant_id)
+    rows = db.scalars(select(File).order_by(desc(File.created_at))).all()
+    return [
+        FileSummary(
+            id=str(f.id),
+            name=f.name,
+            mime=f.mime,
+            bytes=f.bytes,
+            status=f.status,
+            error=f.error,
+            created_at=f.created_at,
+        )
+        for f in rows
+    ]
+
+
+@router.get("/files/{file_id}", response_model=FileDetailOut)
+def get_file(
+    file_id: uuid.UUID,
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> FileDetailOut:
+    set_tenant_context(db, user.tenant_id)
+    f = db.scalars(select(File).where(File.id == file_id)).first()
+    if f is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
+
+    profiles = db.scalars(select(TableProfile).where(TableProfile.file_id == file_id)).all()
+    mask_pii = user.role not in ("Owner", "Admin")
+    return FileDetailOut(
+        id=str(f.id),
+        name=f.name,
+        mime=f.mime,
+        bytes=f.bytes,
+        status=f.status,
+        error=f.error,
+        created_at=f.created_at,
+        profile=[
+            ColumnProfileOut(
+                column_name=p.column_name,
+                dtype=p.dtype,
+                null_rate=p.null_rate,
+                distinct_count=p.distinct_count,
+                min_value="[REDACTED]" if (p.is_pii and mask_pii) else p.min_value,
+                max_value="[REDACTED]" if (p.is_pii and mask_pii) else p.max_value,
+                is_pii=p.is_pii,
+            )
+            for p in profiles
+        ],
+    )
+
+
+@router.delete("/files/{file_id}")
+def delete_file(
+    file_id: uuid.UUID,
+    user: Annotated[CurrentUser, Depends(_require_writer)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict[str, bool]:
+    set_tenant_context(db, user.tenant_id)
+    f = db.scalars(select(File).where(File.id == file_id)).first()
+    if f is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
+
+    delete_object(f.storage_path)
+    if f.parquet_path:
+        delete_object(f.parquet_path)
+
+    append_audit_log(
+        db=db,
+        tenant_id=user.tenant_id,
+        actor=user.email,
+        action="file.delete",
+        target=f"file:{file_id}",
+    )
+    db.delete(f)
+    db.commit()
+    return {"ok": True}

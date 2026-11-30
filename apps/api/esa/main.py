@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from esa.routers.auth import router as auth_router
+from esa.routers.files import router as files_router
 from esa.routers.threads import router as threads_router
 
 app = FastAPI(title="Enterprise Strategy Agent API", version="0.1.0")
@@ -15,6 +16,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(files_router)
 app.include_router(threads_router)
 
 

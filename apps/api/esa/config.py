@@ -10,8 +10,8 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
     s3_endpoint: str = "http://localhost:9000"
     s3_bucket: str = "esa-files"
-    s3_access_key: str = "esaadmin"
-    s3_secret_key: str = "esaadminpassword"
+    s3_access_key: str = "minioadmin"
+    s3_secret_key: str = "minioadmin"
 
     esa_llm_provider: str = "stub"
     esa_llm_api_key: str = ""
