@@ -9,8 +9,12 @@ import '@fontsource/newsreader/400.css';
 import '@fontsource/newsreader/400-italic.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
-import './index.css';
+import './styles/tokens.css';
+import './styles/base.css';
+import { applyTheme, getStoredTheme } from './lib/theme.ts';
 import App from './App.tsx';
+
+applyTheme(getStoredTheme());
 
 const queryClient = new QueryClient();
 

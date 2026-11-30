@@ -13,6 +13,7 @@
 | T1.4 | 2026-11-30 | Implemented `/threads`, `/threads/{id}`, `/threads/{id}/messages`, `/runs/{id}/events` (SSE stub emitting `plan`, `step_*`, `answer`/`caveats`/`trace` blocks, `done`), and `DELETE /runs/{id}` cancellation. | `ruff check`, `mypy --strict esa`, and `pytest -q` (6 passed, including SSE event order and run cancellation tests) all passed. |
 | T1.5 | 2026-11-30 | Replaced `localStorage` identity with `/me` via TanStack Query (`useSession`, `useLogin`, `useLogout`), added Vite API proxy, route guards, plain sign-in form, and sign-out. | `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and Playwright `e2e/auth.spec.ts` (1 passed) all exited 0. |
 | T2.1 | 2026-11-30 | Implemented `apps/api/esa/blocks.py` (`Message`, `Citation`, `Block` union, `validate_block_order`), `scripts/gen_schema.py`, `pnpm gen:schema`, `packages/schema/blocks.{schema.json,ts}`, and CI schema-diff check. | `pnpm gen:schema`, `ruff check`, `mypy --strict esa`, `pytest -q` (8 passed), and `git diff --exit-code packages/schema` all exited 0. |
+| T2.2 | 2026-11-30 | Created `styles/tokens.css`, `styles/base.css`, `lib/theme.ts`, `ui/icons.tsx`, updated `Login.css` & `Settings.tsx` with Ledger tokens and theme selector, added `e2e/a11y.spec.ts`. | `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and Playwright `@axe-core/playwright` (`light` & `dark` themes, 2 passed) all exited 0. |
 
 ## T0.4 Removed Dead Controls Checklist
 

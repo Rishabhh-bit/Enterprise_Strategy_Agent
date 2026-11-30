@@ -1,27 +1,48 @@
+import { useState } from 'react';
 import { useSession } from '../lib/auth.ts';
+import { applyTheme, getStoredTheme, type ThemeChoice } from '../lib/theme.ts';
 import './Settings.css';
 
 const Settings = () => {
   const { data: user } = useSession();
+  const [theme, setTheme] = useState<ThemeChoice>(() => getStoredTheme());
+
+  const handleThemeChange = (next: ThemeChoice) => {
+    setTheme(next);
+    applyTheme(next);
+  };
 
   return (
     <div className="settings-page">
       <div className="settings-content">
-        <h2 className="section-title">Account</h2>
-        <p className="section-subtitle">Session details managed by the server.</p>
+        <h2 className="section-title">Settings</h2>
+        <p className="section-subtitle">Workspace and appearance preferences.</p>
 
         <div className="settings-form">
           <div className="form-group">
-            <label>Email</label>
-            <input type="email" value={user?.email || ''} readOnly />
+            <label htmlFor="theme-select">Theme</label>
+            <select
+              id="theme-select"
+              value={theme}
+              onChange={(e) => handleThemeChange(e.target.value as ThemeChoice)}
+            >
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="account-email">Email</label>
+            <input id="account-email" type="email" value={user?.email || ''} readOnly />
           </div>
           <div className="form-group">
-            <label>Role</label>
-            <input type="text" value={user?.role || ''} readOnly />
+            <label htmlFor="account-role">Role</label>
+            <input id="account-role" type="text" value={user?.role || ''} readOnly />
           </div>
           <div className="form-group">
-            <label>Tenant ID</label>
-            <input type="text" value={user?.tenant_id || ''} readOnly />
+            <label htmlFor="account-tenant">Tenant ID</label>
+            <input id="account-tenant" type="text" value={user?.tenant_id || ''} readOnly />
           </div>
         </div>
       </div>
