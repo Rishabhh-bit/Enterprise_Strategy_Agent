@@ -135,6 +135,14 @@ async def hybrid_search(
     return reranked[:top_k]
 
 
+def format_search_prompt(question: str, passages: list[RetrievedPassage]) -> str:
+    docs = "\n".join(
+        f'<document id="c{idx}">\n{p.text}\n</document>'
+        for idx, p in enumerate(passages, start=1)
+    )
+    return f"{docs}\n\nQUESTION: {question}"
+
+
 class SearchAgent:
     name = "search"
 
