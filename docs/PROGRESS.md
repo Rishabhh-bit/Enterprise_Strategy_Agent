@@ -15,6 +15,7 @@
 | T2.1 | 2026-11-30 | Implemented `apps/api/esa/blocks.py` (`Message`, `Citation`, `Block` union, `validate_block_order`), `scripts/gen_schema.py`, `pnpm gen:schema`, `packages/schema/blocks.{schema.json,ts}`, and CI schema-diff check. | `pnpm gen:schema`, `ruff check`, `mypy --strict esa`, `pytest -q` (8 passed), and `git diff --exit-code packages/schema` all exited 0. |
 | T2.2 | 2026-11-30 | Created `styles/tokens.css`, `styles/base.css`, `lib/theme.ts`, `ui/icons.tsx`, updated `Login.css` & `Settings.tsx` with Ledger tokens and theme selector, added `e2e/a11y.spec.ts`. | `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and Playwright `@axe-core/playwright` (`light` & `dark` themes, 2 passed) all exited 0. |
 | T2.3 | 2026-11-30 | Created `Rail.tsx`, `Shell.tsx`, `Shell.css`, `lib/uiStore.ts` (Zustand), `Watches.tsx`, responsive 3-col / bottom-sheet / top-menu layout, and `e2e/shell.spec.ts`. | `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and `e2e/shell.spec.ts` (screenshots at 1440, 1024, 390 saved to `docs/screens/`) all passed. |
+| T2.4 | 2026-11-30 | Created Ledger block components (`AnswerBlock`, `FiguresRow`, `Exhibit`, `BriefBlock`, `Caveats`, `Trace`, `Turn`, `assertBlockOrder`) and JSON fixtures in `apps/web/src/fixtures/`. | `npm run lint`, `npm run typecheck`, `npm test` (9 passed, 7 snapshots), and `npm run build` all exited 0. |
 
 ## T0.4 Removed Dead Controls Checklist
 

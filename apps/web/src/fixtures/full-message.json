@@ -1,0 +1,91 @@
+{
+  "id": "msg_full_1",
+  "thread_id": "thr_1",
+  "role": "assistant",
+  "blocks": [
+    {
+      "type": "answer",
+      "text": "Gross logo churn rose to 4.2% in Q3 2026 [c1], driven primarily by Mid-Market accounts on annual contracts [c2].",
+      "cites": ["c1", "c2"]
+    },
+    {
+      "type": "figures",
+      "items": [
+        { "label": "Q3 Churn", "value": "4.2%", "delta": "+0.6pp", "unit": "%" },
+        { "label": "Accounts Lost", "value": "52", "delta": "+7" },
+        { "label": "ARR Impact", "value": "$410,000", "delta": "+$65,000" }
+      ]
+    },
+    {
+      "type": "exhibit",
+      "kind": "bar",
+      "result_id": "res_churn_monthly",
+      "encoding": { "x": "month", "y": "churn_pct" },
+      "caption": "Exhibit 1. Monthly logo churn rate, Q2–Q3 2026."
+    },
+    {
+      "type": "brief",
+      "decision": "Select Q4 Mid-Market retention intervention.",
+      "options": [
+        {
+          "name": "Proactive CSM outreach",
+          "effect": "-0.8pp churn",
+          "cost": "$45,000",
+          "time_to_impact": "30 days"
+        },
+        {
+          "name": "Usage-gated renewal discount",
+          "effect": "-1.1pp churn",
+          "cost": "$120,000",
+          "time_to_impact": "60 days"
+        }
+      ],
+      "recommendation": "Proactive CSM outreach",
+      "reasoning": [
+        "Delivers faster payback within Q4 without eroding ACV."
+      ],
+      "risks": [
+        "CSM capacity is constrained to 15 accounts per week."
+      ],
+      "flips_if": [
+        "Mid-Market logo churn exceeds 5.5% in October."
+      ],
+      "next_30_days": [
+        "Assign the top 38 at-risk Mid-Market accounts to senior CSMs."
+      ]
+    },
+    {
+      "type": "caveats",
+      "items": [
+        "Includes active paid accounts as of 2026-09-30 (1,240 rows).",
+        "Excludes 84 trial accounts."
+      ]
+    },
+    {
+      "type": "trace",
+      "steps": [
+        { "agent": "router", "ms": 42, "detail": "analysis + strategy" },
+        { "agent": "analyst", "ms": 380, "detail": "2 queries, 1,240 rows" },
+        { "agent": "strategy", "ms": 510, "detail": "2 options evaluated" }
+      ],
+      "total_ms": 932,
+      "cost_usd": 0.0042
+    }
+  ],
+  "citations": {
+    "c1": {
+      "id": "c1",
+      "kind": "query",
+      "result_id": "res_churn_monthly",
+      "sql": "SELECT month, ROUND(100.0 * churned / active, 1) AS churn_pct FROM monthly_churn ORDER BY month;",
+      "row_count": 6
+    },
+    "c2": {
+      "id": "c2",
+      "kind": "passage",
+      "file_id": "file_q3_notes",
+      "page": 3,
+      "span": [120, 248]
+    }
+  }
+}

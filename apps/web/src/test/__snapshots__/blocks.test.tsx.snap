@@ -1,0 +1,683 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Ledger block components > renders AnswerBlock fixture 1`] = `
+<div>
+  <div
+    class="ledger-answer"
+  >
+    <p>
+      <span>
+        Gross logo churn rose to 4.2% in Q3 2026 
+      </span>
+      <button
+        aria-label="Open evidence 1"
+        class="cite-btn"
+        type="button"
+      >
+        [
+        1
+        ]
+      </button>
+      <span>
+        , driven primarily by Mid-Market accounts on annual contracts 
+      </span>
+      <button
+        aria-label="Open evidence 2"
+        class="cite-btn"
+        type="button"
+      >
+        [
+        2
+        ]
+      </button>
+      <span>
+        .
+      </span>
+    </p>
+  </div>
+</div>
+`;
+
+exports[`Ledger block components > renders BriefBlock fixture 1`] = `
+<div>
+  <section
+    aria-label="Decision brief"
+    class="ledger-brief"
+  >
+    <div>
+      <div
+        class="brief-section-title"
+      >
+        Decision
+      </div>
+      <div
+        class="brief-decision"
+      >
+        Select Q4 Mid-Market retention intervention.
+      </div>
+    </div>
+    <div>
+      <div
+        class="brief-section-title"
+      >
+        Options
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>
+              Option
+            </th>
+            <th>
+              Effect
+            </th>
+            <th
+              class="num"
+            >
+              Cost
+            </th>
+            <th>
+              Time to impact
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              Proactive CSM outreach
+            </td>
+            <td>
+              -0.8pp churn
+            </td>
+            <td
+              class="num"
+            >
+              $45,000
+            </td>
+            <td>
+              30 days
+            </td>
+          </tr>
+          <tr>
+            <td>
+              Usage-gated renewal discount
+            </td>
+            <td>
+              -1.1pp churn
+            </td>
+            <td
+              class="num"
+            >
+              $120,000
+            </td>
+            <td>
+              60 days
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <div
+        class="brief-section-title"
+      >
+        Recommendation
+      </div>
+      <p
+        class="brief-recommendation"
+      >
+        Proactive CSM outreach
+      </p>
+      <ul
+        class="brief-list"
+      >
+        <li>
+          Delivers faster payback within Q4 without eroding ACV.
+        </li>
+        <li>
+          Targets the 38 Mid-Market accounts showing a 25% drop in weekly active seats.
+        </li>
+      </ul>
+    </div>
+    <div>
+      <div
+        class="brief-section-title"
+      >
+        Risks
+      </div>
+      <ul
+        class="brief-list"
+      >
+        <li>
+          CSM capacity is constrained to 15 accounts per week without temporary reallocation.
+        </li>
+      </ul>
+    </div>
+    <div>
+      <div
+        class="brief-section-title"
+      >
+        Would change if
+      </div>
+      <ul
+        class="brief-list"
+      >
+        <li>
+          Mid-Market logo churn exceeds 5.5% in October, warranting targeted renewal incentives.
+        </li>
+      </ul>
+    </div>
+    <div>
+      <div
+        class="brief-section-title"
+      >
+        Next 30 days
+      </div>
+      <ul
+        class="brief-list"
+      >
+        <li>
+          Assign the top 38 at-risk Mid-Market accounts to senior CSMs.
+        </li>
+        <li>
+          Review weekly activation recovery on November 15.
+        </li>
+      </ul>
+    </div>
+  </section>
+</div>
+`;
+
+exports[`Ledger block components > renders Caveats fixture 1`] = `
+<div>
+  <div
+    class="ledger-caveats"
+  >
+    <h4>
+      Coverage and assumptions
+    </h4>
+    <ul>
+      <li>
+        Includes active paid accounts as of 2026-09-30 (1,240 rows).
+      </li>
+      <li>
+        Excludes 84 trial accounts and 12 accounts with missing segment tags.
+      </li>
+    </ul>
+  </div>
+</div>
+`;
+
+exports[`Ledger block components > renders Exhibit fixture 1`] = `
+<div>
+  <figure
+    class="ledger-exhibit"
+  >
+    <div
+      class="exhibit-header"
+    >
+      <figcaption
+        class="exhibit-caption"
+      >
+        Exhibit 1. Monthly logo churn rate by segment, Q2–Q3 2026.
+      </figcaption>
+      <div
+        class="exhibit-actions"
+      >
+        <button
+          type="button"
+        >
+          View data
+        </button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>
+            month
+          </th>
+          <th>
+            churn_pct
+          </th>
+          <th>
+            segment
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td
+            class="muted"
+            colspan="3"
+          >
+            Result 
+            res_churn_monthly
+             (
+            bar
+            )
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </figure>
+</div>
+`;
+
+exports[`Ledger block components > renders FiguresRow fixture 1`] = `
+<div>
+  <div
+    class="ledger-figures"
+  >
+    <div
+      class="figure-item"
+    >
+      <span
+        class="figure-label"
+      >
+        Q3 Churn
+      </span>
+      <span
+        class="figure-value"
+      >
+        4.2%
+      </span>
+      <span
+        class="figure-delta"
+      >
+        +0.6pp
+      </span>
+    </div>
+    <div
+      class="figure-item"
+    >
+      <span
+        class="figure-label"
+      >
+        Accounts Lost
+      </span>
+      <span
+        class="figure-value"
+      >
+        52
+      </span>
+      <span
+        class="figure-delta"
+      >
+        +7
+      </span>
+    </div>
+    <div
+      class="figure-item"
+    >
+      <span
+        class="figure-label"
+      >
+        ARR Impact
+      </span>
+      <span
+        class="figure-value"
+      >
+        $410,000
+      </span>
+      <span
+        class="figure-delta"
+      >
+        +$65,000
+      </span>
+    </div>
+  </div>
+</div>
+`;
+
+exports[`Ledger block components > renders Trace fixture 1`] = `
+<div>
+  <div
+    class="ledger-trace"
+  >
+    <button
+      aria-expanded="false"
+      class="trace-toggle"
+      type="button"
+    >
+      3
+       steps · 
+      932
+       ms · $
+      0.0042
+    </button>
+  </div>
+</div>
+`;
+
+exports[`Ledger block components > renders full message fixture in order 1`] = `
+<div>
+  <article
+    class="ledger-turn"
+  >
+    <div
+      class="ledger-question"
+    >
+      <span>
+        What drove Q3 churn?
+      </span>
+      <span
+        class="ledger-question-time"
+      >
+        10:14
+      </span>
+    </div>
+    <div
+      class="ledger-answer"
+    >
+      <p>
+        <span>
+          Gross logo churn rose to 4.2% in Q3 2026 
+        </span>
+        <button
+          aria-label="Open evidence 1"
+          class="cite-btn"
+          type="button"
+        >
+          [
+          1
+          ]
+        </button>
+        <span>
+          , driven primarily by Mid-Market accounts on annual contracts 
+        </span>
+        <button
+          aria-label="Open evidence 2"
+          class="cite-btn"
+          type="button"
+        >
+          [
+          2
+          ]
+        </button>
+        <span>
+          .
+        </span>
+      </p>
+    </div>
+    <div
+      class="ledger-figures"
+    >
+      <div
+        class="figure-item"
+      >
+        <span
+          class="figure-label"
+        >
+          Q3 Churn
+        </span>
+        <span
+          class="figure-value"
+        >
+          4.2%
+        </span>
+        <span
+          class="figure-delta"
+        >
+          +0.6pp
+        </span>
+      </div>
+      <div
+        class="figure-item"
+      >
+        <span
+          class="figure-label"
+        >
+          Accounts Lost
+        </span>
+        <span
+          class="figure-value"
+        >
+          52
+        </span>
+        <span
+          class="figure-delta"
+        >
+          +7
+        </span>
+      </div>
+      <div
+        class="figure-item"
+      >
+        <span
+          class="figure-label"
+        >
+          ARR Impact
+        </span>
+        <span
+          class="figure-value"
+        >
+          $410,000
+        </span>
+        <span
+          class="figure-delta"
+        >
+          +$65,000
+        </span>
+      </div>
+    </div>
+    <figure
+      class="ledger-exhibit"
+    >
+      <div
+        class="exhibit-header"
+      >
+        <figcaption
+          class="exhibit-caption"
+        >
+          Exhibit 1. Monthly logo churn rate, Q2–Q3 2026.
+        </figcaption>
+        <div
+          class="exhibit-actions"
+        >
+          <button
+            type="button"
+          >
+            View data
+          </button>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>
+              month
+            </th>
+            <th>
+              churn_pct
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td
+              class="muted"
+              colspan="2"
+            >
+              Result 
+              res_churn_monthly
+               (
+              bar
+              )
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </figure>
+    <section
+      aria-label="Decision brief"
+      class="ledger-brief"
+    >
+      <div>
+        <div
+          class="brief-section-title"
+        >
+          Decision
+        </div>
+        <div
+          class="brief-decision"
+        >
+          Select Q4 Mid-Market retention intervention.
+        </div>
+      </div>
+      <div>
+        <div
+          class="brief-section-title"
+        >
+          Options
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>
+                Option
+              </th>
+              <th>
+                Effect
+              </th>
+              <th
+                class="num"
+              >
+                Cost
+              </th>
+              <th>
+                Time to impact
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                Proactive CSM outreach
+              </td>
+              <td>
+                -0.8pp churn
+              </td>
+              <td
+                class="num"
+              >
+                $45,000
+              </td>
+              <td>
+                30 days
+              </td>
+            </tr>
+            <tr>
+              <td>
+                Usage-gated renewal discount
+              </td>
+              <td>
+                -1.1pp churn
+              </td>
+              <td
+                class="num"
+              >
+                $120,000
+              </td>
+              <td>
+                60 days
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <div
+          class="brief-section-title"
+        >
+          Recommendation
+        </div>
+        <p
+          class="brief-recommendation"
+        >
+          Proactive CSM outreach
+        </p>
+        <ul
+          class="brief-list"
+        >
+          <li>
+            Delivers faster payback within Q4 without eroding ACV.
+          </li>
+        </ul>
+      </div>
+      <div>
+        <div
+          class="brief-section-title"
+        >
+          Risks
+        </div>
+        <ul
+          class="brief-list"
+        >
+          <li>
+            CSM capacity is constrained to 15 accounts per week.
+          </li>
+        </ul>
+      </div>
+      <div>
+        <div
+          class="brief-section-title"
+        >
+          Would change if
+        </div>
+        <ul
+          class="brief-list"
+        >
+          <li>
+            Mid-Market logo churn exceeds 5.5% in October.
+          </li>
+        </ul>
+      </div>
+      <div>
+        <div
+          class="brief-section-title"
+        >
+          Next 30 days
+        </div>
+        <ul
+          class="brief-list"
+        >
+          <li>
+            Assign the top 38 at-risk Mid-Market accounts to senior CSMs.
+          </li>
+        </ul>
+      </div>
+    </section>
+    <div
+      class="ledger-caveats"
+    >
+      <h4>
+        Coverage and assumptions
+      </h4>
+      <ul>
+        <li>
+          Includes active paid accounts as of 2026-09-30 (1,240 rows).
+        </li>
+        <li>
+          Excludes 84 trial accounts.
+        </li>
+      </ul>
+    </div>
+    <div
+      class="ledger-trace"
+    >
+      <button
+        aria-expanded="false"
+        class="trace-toggle"
+        type="button"
+      >
+        3
+         steps · 
+        932
+         ms · $
+        0.0042
+      </button>
+    </div>
+  </article>
+</div>
+`;

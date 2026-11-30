@@ -1,0 +1,228 @@
+.ledger-turn {
+  padding: var(--s5) 0;
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+
+.ledger-question {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s3);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-2);
+  max-width: var(--measure);
+}
+
+.ledger-question-time {
+  font-family: var(--font-num);
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.ledger-answer {
+  font-family: var(--font-prose);
+  font-size: 17px;
+  line-height: 1.65;
+  max-width: var(--measure);
+  color: var(--ink);
+}
+
+.cite-btn {
+  display: inline;
+  background: transparent;
+  border: none;
+  padding: 0 2px;
+  font-family: var(--font-num);
+  font-size: 12px;
+  vertical-align: super;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.cite-btn:hover {
+  text-decoration: underline;
+}
+
+.ledger-figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s4);
+  padding: var(--s2) 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  max-width: var(--measure);
+}
+
+.figure-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  padding-right: var(--s4);
+  border-right: 1px solid var(--rule);
+}
+
+.figure-item:last-child {
+  border-right: none;
+  padding-right: 0;
+}
+
+.figure-label {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.figure-value {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.figure-delta {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.ledger-exhibit {
+  max-width: var(--wide);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: var(--s4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
+.exhibit-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s3);
+  flex-wrap: wrap;
+}
+
+.exhibit-caption {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.exhibit-actions {
+  display: flex;
+  gap: var(--s2);
+}
+
+.exhibit-actions button {
+  padding: var(--s1) var(--s2);
+  font-size: 12px;
+}
+
+.ledger-brief {
+  max-width: var(--wide);
+  border-left: 2px solid var(--accent);
+  padding-left: var(--s4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+
+.brief-section-title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-2);
+  margin-bottom: var(--s1);
+}
+
+.brief-decision {
+  font-family: var(--font-prose);
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.brief-recommendation {
+  font-family: var(--font-prose);
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.brief-list {
+  padding-left: var(--s4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  font-size: 14px;
+  max-width: var(--measure);
+}
+
+.ledger-caveats {
+  max-width: var(--measure);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.ledger-caveats h4 {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: var(--s1);
+}
+
+.ledger-caveats ul {
+  padding-left: var(--s4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+
+.ledger-trace {
+  max-width: var(--measure);
+  font-family: var(--font-num);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.trace-toggle {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: var(--font-num);
+  font-size: 12px;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.trace-steps {
+  margin-top: var(--s2);
+  padding-left: var(--s3);
+  border-left: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+
+.trace-step-row {
+  display: grid;
+  grid-template-columns: 90px 1fr 70px;
+  gap: var(--s2);
+}
+
+.trace-step-ms {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

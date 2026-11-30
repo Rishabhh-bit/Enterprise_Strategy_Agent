@@ -1,0 +1,7 @@
+{
+  "type": "exhibit",
+  "kind": "bar",
+  "result_id": "res_churn_monthly",
+  "encoding": { "x": "month", "y": "churn_pct", "series": "segment" },
+  "caption": "Exhibit 1. Monthly logo churn rate by segment, Q2–Q3 2026."
+}

@@ -1,0 +1,8 @@
+{
+  "type": "figures",
+  "items": [
+    { "label": "Q3 Churn", "value": "4.2%", "delta": "+0.6pp", "unit": "%" },
+    { "label": "Accounts Lost", "value": "52", "delta": "+7" },
+    { "label": "ARR Impact", "value": "$410,000", "delta": "+$65,000" }
+  ]
+}

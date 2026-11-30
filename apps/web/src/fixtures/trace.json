@@ -1,0 +1,10 @@
+{
+  "type": "trace",
+  "steps": [
+    { "agent": "router", "ms": 42, "detail": "analysis + strategy" },
+    { "agent": "analyst", "ms": 380, "detail": "2 queries, 1,240 rows" },
+    { "agent": "strategy", "ms": 510, "detail": "2 options evaluated" }
+  ],
+  "total_ms": 932,
+  "cost_usd": 0.0042
+}
