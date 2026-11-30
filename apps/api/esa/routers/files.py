@@ -200,7 +200,9 @@ def list_files(
     db: Annotated[Session, Depends(get_db)],
 ) -> list[FileSummary]:
     set_tenant_context(db, user.tenant_id)
-    rows = db.scalars(select(File).order_by(desc(File.created_at))).all()
+    rows = db.scalars(
+        select(File).where(File.tenant_id == user.tenant_id).order_by(desc(File.created_at))
+    ).all()
     return [
         FileSummary(
             id=str(f.id),

@@ -23,6 +23,6 @@ test('upload 5 MB CSV to MinIO and transition uploaded -> processing -> ready', 
     buffer: csvBuffer,
   });
 
-  await expect(page.getByText('saas_5mb.csv')).toBeVisible();
+  await expect(page.getByText('saas_5mb.csv', { exact: true })).toBeVisible();
   await expect(page.getByText('ready', { exact: true })).toBeVisible({ timeout: 15000 });
 });
