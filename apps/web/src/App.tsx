@@ -6,6 +6,7 @@ import Chat from './pages/Chat.tsx';
 import Upload from './pages/Upload.tsx';
 import Reports from './pages/Reports.tsx';
 import Settings from './pages/Settings.tsx';
+import Watches from './pages/Watches.tsx';
 import { useSession } from './lib/auth.ts';
 
 const PrivateRoute = ({ children }: { children: ReactNode }) => {
@@ -45,6 +46,7 @@ function App() {
           <Route path="chat" element={<Chat />} />
           <Route path="upload" element={<Upload />} />
           <Route path="reports" element={<Reports />} />
+          <Route path="watches" element={<Watches />} />
           <Route path="settings/*" element={<Settings />} />
         </Route>
 
