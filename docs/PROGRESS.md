@@ -27,6 +27,7 @@
 | T3.5 | 2026-11-30 | Implemented R1 grounding (`esa/grounding.py`: `ground`, `format_scalar`, `ground_with_retry`, `build_fallback_figures`) with unit tests (`tests/test_grounding.py`). | `ruff check`, `mypy --strict esa`, and `pytest -q` (36 passed) all passed. |
 | T3.6 | 2026-11-30 | Implemented router (`orchestrator/router.py`), DAG mapping (`orchestrator/graphs.py`), analysis executor (`orchestrator/executor.py`) with `run_steps` & `results` persistence, `/results/{id}/rows`, `/citations/{id}`, and wired `/runs/{id}/events` + `/threads/suggestions`. | `ruff check`, `mypy --strict esa`, and `pytest -q` (37 passed, including `test_e2e_upload_csv_ask_question_and_trace_results`) all passed. |
 | T3.7 | 2026-11-30 | Wired `Exhibit.tsx` and `EvidencePanel.tsx` to `/results/{id}/rows` for real chart data, SQL, and row previews; added `e2e/analyst.spec.ts`. | `ui-audit.mjs`, web `lint`/`typecheck`/`test`/`build` (17 passed), and Playwright `e2e/analyst.spec.ts` (1 passed) all exited 0. |
+| T3.8 | 2026-11-30 | Created `scripts/seed_demo.py` seeding `demo@esa.local` tenant with synthetic SaaS datasets (`accounts`, `monthly_usage`, `churn_events`, `pricing`) and 3 policy PDFs. | `seed_demo.py` ran cleanly and `e2e/analyst.spec.ts` passed against seeded workspace. |
 
 ## T0.4 Removed Dead Controls Checklist
 
