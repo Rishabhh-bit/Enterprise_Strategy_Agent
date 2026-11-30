@@ -46,15 +46,6 @@ const Sidebar = () => {
         </NavLink>
       </div>
 
-      <div className="sidebar-history">
-        <div className="nav-section-title">Recent Chats</div>
-        <div className="history-list">
-          <div className="history-item">Q3 Market Analysis</div>
-          <div className="history-item">Competitor Pricing Strat</div>
-          <div className="history-item">Customer Churn Insights</div>
-        </div>
-      </div>
-
       <div className="sidebar-footer">
         <NavLink to="/settings" className={({isActive}) => isActive ? "nav-item active" : "nav-item"}>
           <Settings size={20} />

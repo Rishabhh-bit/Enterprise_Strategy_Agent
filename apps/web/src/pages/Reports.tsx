@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { FileBarChart, Download, MoreVertical, Calendar, MessageSquare } from 'lucide-react';
+import { FileBarChart, Calendar, MessageSquare } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { generatedReports } from './Chat.tsx';
 import './Reports.css';
@@ -66,9 +66,6 @@ const Reports = () => {
                 <div className="report-icon">
                   <FileBarChart size={20} />
                 </div>
-                <button className="icon-btn">
-                  <MoreVertical size={16} />
-                </button>
               </div>
 
               <div className="report-content">
@@ -91,9 +88,6 @@ const Reports = () => {
 
               <div className="report-footer">
                 <span className="file-size">{report.size}</span>
-                <button className="btn-outline download-btn">
-                  <Download size={14} /> Download
-                </button>
               </div>
             </div>
           ))}

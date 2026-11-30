@@ -2,3 +2,19 @@
 
 | Task | Date | Changes | Verification |
 |------|------|---------|--------------|
+| T0.1 | 2026-11-30 | Moved web app to `apps/web/`, renamed to `@esa/web`, created `apps/api/`, `packages/schema/`, `evals/`, `infra/`, `docs/`, `.env.example`, rewrote `README.md`. | `cd apps/web && npm install && npm run build` exited 0. |
+| T0.2 | 2026-11-30 | Converted all `.jsx` files to `.tsx`, added `tsconfig.json` with `strict: true`, added `typecheck` script. | `npx tsc --noEmit` and `npm run lint` exited 0. |
+| T0.3 | 2026-11-30 | Fixed chart `dataKey` (`churn` -> `value`) & removed unconditional `%` Y-axis formatter, aligned `data-analyst` pill class, added `Research` pill, fixed `Upload.tsx` import order, deduplicated scroll-to-bottom, replaced Google Fonts CDN with `@fontsource` packages. | `npx tsc --noEmit`, `npm run build` exited 0; `grep -r "fonts.googleapis" dist/ src/` returned no matches. |
+| T0.4 | 2026-11-30 | Removed all dead controls listed in defect 8 (see checklist below). | `npx tsc --noEmit`, `npm run lint`, `npm run build` exited 0; `grep -r "alert(" apps/web/src/` returned no matches. |
+
+## T0.4 Removed Dead Controls Checklist
+
+- [x] `Chat.tsx`: Removed `attachment-btn` (`<Paperclip />`)
+- [x] `Chat.tsx`: Removed `mic-btn` (`<Mic />`)
+- [x] `Upload.tsx`: Removed `"Browse Files"` button
+- [x] `Upload.tsx`: Removed connection toggle switches (`.connection-toggle`)
+- [x] `Upload.tsx`: Removed `"Add New Connection"` button
+- [x] `Reports.tsx`: Removed `"Download"` button and `MoreVertical` menu button
+- [x] `Topbar.tsx`: Removed `"Export"` button and `alert(...)` handler
+- [x] `Settings.tsx`: Removed unread `"Agent Capabilities"` toggles, `"Display & Preferences"` static toggles, and `"Notifications"` / `"Security & SSO"` placeholder sections
+- [x] `Sidebar.tsx`: Removed hardcoded `"Recent Chats"` list

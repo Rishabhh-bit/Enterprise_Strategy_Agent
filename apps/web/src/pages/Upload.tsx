@@ -1,4 +1,4 @@
-import { UploadCloud, FileType2, FileText, CheckCircle2, AlertCircle, RefreshCw, Database, Link, Folder, Plus } from 'lucide-react';
+import { UploadCloud, FileType2, FileText, CheckCircle2, AlertCircle, RefreshCw, Database, Link, Folder } from 'lucide-react';
 import './Upload.css';
 
 const Upload = () => {
@@ -17,7 +17,6 @@ const Upload = () => {
             <span className="dot">•</span>
             <span>PDF, DOCX, TXT</span>
           </div>
-          <button className="btn-outline upload-btn">Browse Files</button>
         </div>
 
         <div className="uploaded-files">
@@ -70,9 +69,6 @@ const Upload = () => {
               <div className="connection-name">SharePoint</div>
               <div className="connection-status text-success">Connected</div>
             </div>
-            <div className="connection-toggle">
-              <div className="toggle active"></div>
-            </div>
           </div>
 
           <div className="connection-card">
@@ -80,9 +76,6 @@ const Upload = () => {
             <div className="connection-info">
               <div className="connection-name">AWS S3 Bronze Tier</div>
               <div className="connection-status">Disconnected</div>
-            </div>
-            <div className="connection-toggle">
-              <div className="toggle"></div>
             </div>
           </div>
 
@@ -92,9 +85,6 @@ const Upload = () => {
               <div className="connection-name">PostgreSQL Data Warehouse</div>
               <div className="connection-status">Authentication Required</div>
             </div>
-            <div className="connection-toggle">
-              <div className="toggle"></div>
-            </div>
           </div>
 
           <div className="connection-card active">
@@ -103,15 +93,8 @@ const Upload = () => {
               <div className="connection-name">Bloomberg API</div>
               <div className="connection-status text-success">Live Syncing</div>
             </div>
-            <div className="connection-toggle">
-              <div className="toggle active"></div>
-            </div>
           </div>
         </div>
-        
-        <button className="btn-outline full-width mt-3">
-          <Plus size={16} /> Add New Connection
-        </button>
       </div>
     </div>
   );

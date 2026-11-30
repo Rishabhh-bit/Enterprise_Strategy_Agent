@@ -1,27 +1,7 @@
 import { useState } from 'react';
-import { User, Bell, Shield, Database, LayoutPanelLeft, CheckCircle } from 'lucide-react';
+import { User, CheckCircle } from 'lucide-react';
 import type { ReactNode } from 'react';
 import './Settings.css';
-
-interface ToggleProps {
-  active: boolean;
-  onToggle: () => void;
-}
-
-const Toggle = ({ active, onToggle }: ToggleProps) => (
-  <button
-    className={`toggle ${active ? 'active' : ''}`}
-    onClick={onToggle}
-    aria-pressed={active}
-    type="button"
-  />
-);
-
-interface Prefs {
-  detailedAnalysis: boolean;
-  autoCharts: boolean;
-  conservativeMode: boolean;
-}
 
 interface NavItem {
   key: string;
@@ -38,14 +18,6 @@ const Settings = () => {
   const [savedOk, setSavedOk] = useState(false);
   const [error, setError] = useState('');
   const [activeSection, setActiveSection] = useState('profile');
-
-  const [prefs, setPrefs] = useState<Prefs>({
-    detailedAnalysis: true,
-    autoCharts: true,
-    conservativeMode: false,
-  });
-
-  const togglePref = (key: keyof Prefs) => setPrefs(p => ({ ...p, [key]: !p[key] }));
 
   const handleSave = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -67,10 +39,6 @@ const Settings = () => {
 
   const navItems: NavItem[] = [
     { key: 'profile', icon: <User size={16} />, label: 'Profile Information' },
-    { key: 'display', icon: <LayoutPanelLeft size={16} />, label: 'Display & Preferences' },
-    { key: 'agents', icon: <Database size={16} />, label: 'Agent Capabilities' },
-    { key: 'notifications', icon: <Bell size={16} />, label: 'Notifications' },
-    { key: 'security', icon: <Shield size={16} />, label: 'Security & SSO' },
   ];
 
   const initials = name.split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0, 2);
@@ -148,82 +116,6 @@ const Settings = () => {
                 <button type="button" className="btn-outline" onClick={handleDiscard}>Discard</button>
               </div>
             </form>
-          </>
-        )}
-
-        {activeSection === 'agents' && (
-          <>
-            <h2 className="section-title">Agent Capabilities</h2>
-            <p className="section-subtitle">Control how ESA's AI agents behave during analysis.</p>
-
-            <form className="settings-form">
-              <div className="preference-item">
-                <div className="preference-info">
-                  <div className="preference-name">Detailed Analytical Responses</div>
-                  <div className="preference-desc">Data Analyst agent will always provide raw statistical data alongside its summaries.</div>
-                </div>
-                <Toggle active={prefs.detailedAnalysis} onToggle={() => togglePref('detailedAnalysis')} />
-              </div>
-
-              <div className="preference-item">
-                <div className="preference-info">
-                  <div className="preference-name">Auto-generate Charts</div>
-                  <div className="preference-desc">Automatically render Bar and Line charts when structured tabular data is returned.</div>
-                </div>
-                <Toggle active={prefs.autoCharts} onToggle={() => togglePref('autoCharts')} />
-              </div>
-
-              <div className="preference-item">
-                <div className="preference-info">
-                  <div className="preference-name">Conservative Strategy Mode</div>
-                  <div className="preference-desc">Strategy agent will prioritize risk-mitigation over aggressive growth tactics.</div>
-                </div>
-                <Toggle active={prefs.conservativeMode} onToggle={() => togglePref('conservativeMode')} />
-              </div>
-
-              <div className="settings-actions">
-                <button type="button" className="btn-primary" onClick={() => { localStorage.setItem('esa_prefs', JSON.stringify(prefs)); setSavedOk(true); setTimeout(()=>setSavedOk(false),2000); }}>Save Preferences</button>
-              </div>
-              {savedOk && (
-                <div className="settings-success">
-                  <CheckCircle size={15} /> Preferences saved
-                </div>
-              )}
-            </form>
-          </>
-        )}
-
-        {activeSection === 'display' && (
-          <>
-            <h2 className="section-title">Display &amp; Preferences</h2>
-            <p className="section-subtitle">Customize the look and feel of the platform.</p>
-            <div className="settings-form">
-              <div className="preference-item">
-                <div className="preference-info">
-                  <div className="preference-name">Dark Mode</div>
-                  <div className="preference-desc">The platform uses a dark theme by default.</div>
-                </div>
-                <Toggle active={true} onToggle={() => {}} />
-              </div>
-              <div className="preference-item">
-                <div className="preference-info">
-                  <div className="preference-name">Compact Sidebar</div>
-                  <div className="preference-desc">Collapse sidebar to icon-only mode.</div>
-                </div>
-                <Toggle active={false} onToggle={() => {}} />
-              </div>
-            </div>
-          </>
-        )}
-
-        {(activeSection === 'notifications' || activeSection === 'security') && (
-          <>
-            <h2 className="section-title">{navItems.find(n => n.key === activeSection)?.label}</h2>
-            <p className="section-subtitle">This section is coming soon.</p>
-            <div className="settings-placeholder">
-              <Shield size={40} />
-              <p>Configuration options for this section will be available in a future update.</p>
-            </div>
           </>
         )}
       </div>

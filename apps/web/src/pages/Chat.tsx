@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Send, Paperclip, Mic, Sparkles } from 'lucide-react';
+import { Send, Sparkles } from 'lucide-react';
 import MessageList from '../components/chat/MessageList.tsx';
 import './Chat.css';
 
@@ -180,9 +180,6 @@ const Chat = () => {
       {/* Input */}
       <div className="chat-input-container">
         <div className="chat-input-wrapper">
-          <button className="icon-btn attachment-btn" aria-label="Attach File">
-            <Paperclip size={18} />
-          </button>
           <textarea
             className="chat-textarea"
             placeholder="Ask ESA a question, request an analysis, or summarize a document..."
@@ -191,9 +188,6 @@ const Chat = () => {
             onKeyDown={handleKeyDown}
             rows={1}
           />
-          <button className="icon-btn mic-btn" aria-label="Voice Input">
-            <Mic size={18} />
-          </button>
           <button
             className="send-btn"
             onClick={() => sendMessage()}

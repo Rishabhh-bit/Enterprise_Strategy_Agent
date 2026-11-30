@@ -1,4 +1,4 @@
-import { Download, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import './Topbar.css';
 
@@ -22,10 +22,6 @@ const Topbar = () => {
     navigate('/chat', { state: { reset: Date.now() } });
   };
 
-  const handleExport = () => {
-    alert('Export feature coming soon. Reports can be downloaded from the Reports page.');
-  };
-
   return (
     <header className="topbar">
       <div className="topbar-left">
@@ -45,10 +41,6 @@ const Topbar = () => {
       </div>
       
       <div className="topbar-actions">
-        <button className="action-btn secondary" onClick={handleExport}>
-          <Download size={16} />
-          <span>Export</span>
-        </button>
         <button className="action-btn primary" onClick={handleNewChat}>
           <Plus size={16} />
           <span>New Chat</span>
