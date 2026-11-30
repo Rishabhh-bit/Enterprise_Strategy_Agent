@@ -67,7 +67,9 @@ async def execute_analysis_run(
 
     with SessionLocal() as db:
         set_tenant_context(db, tenant_id)
-        files = db.scalars(select(File).where(File.status == "ready")).all()
+        files = db.scalars(
+            select(File).where(File.tenant_id == tenant_id, File.status == "ready")
+        ).all()
         for f in files:
             if not f.parquet_path:
                 continue

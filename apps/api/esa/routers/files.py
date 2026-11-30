@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from esa.auth import CurrentUser, append_audit_log, get_current_user, require_role
 from esa.config import get_settings
 from esa.db import SessionLocal, get_db, set_tenant_context
+from esa.ingest.documents import ingest_document_file
 from esa.ingest.tabular import ingest_tabular_file
 from esa.models import File, TableProfile
 from esa.storage import NoOpVirusScanner, create_presigned_post, delete_object
@@ -76,6 +77,7 @@ class FileDetailOut(FileSummary):
 
 
 TABULAR_EXTENSIONS = {".csv", ".xlsx", ".json", ".parquet"}
+DOC_EXTENSIONS = {".pdf", ".docx", ".pptx", ".txt"}
 
 
 async def _process_uploaded_file(
@@ -84,6 +86,9 @@ async def _process_uploaded_file(
     ext = Path(filename).suffix.lower()
     if ext in TABULAR_EXTENSIONS:
         await asyncio.to_thread(ingest_tabular_file, file_id, tenant_id)
+        return
+    if ext in DOC_EXTENSIONS:
+        await asyncio.to_thread(ingest_document_file, file_id, tenant_id)
         return
     await asyncio.sleep(0.1)
     with SessionLocal() as db:

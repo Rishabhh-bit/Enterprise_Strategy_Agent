@@ -2,9 +2,12 @@ import uuid
 from datetime import datetime
 from typing import Any
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import BigInteger, Boolean, DateTime, Float, ForeignKey, Integer, String, Text, func
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+from esa.config import get_settings
 
 
 class Base(DeclarativeBase):
@@ -177,3 +180,25 @@ class Result(Base):
     row_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     preview: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list)
     parquet_path: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class Chunk(Base):
+    __tablename__ = "chunks"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    file_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("files.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    page: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    span_start: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    span_end: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    embedding: Mapped[list[float]] = mapped_column(
+        Vector(get_settings().embedding_dim), nullable=False
+    )
+    acl_groups: Mapped[list[str]] = mapped_column(
+        ARRAY(String), nullable=False, default=lambda: ["all"]
+    )

@@ -265,7 +265,13 @@ async def stream_run_events(
     )
     has_ready_parquet = (
         db.scalars(
-            select(File).where(File.status == "ready", File.parquet_path.is_not(None)).limit(1)
+            select(File)
+            .where(
+                File.tenant_id == user.tenant_id,
+                File.status == "ready",
+                File.parquet_path.is_not(None),
+            )
+            .limit(1)
         ).first()
         is not None
     )

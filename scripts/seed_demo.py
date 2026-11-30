@@ -14,6 +14,7 @@ from esa.auth import DevPasswordProvider  # noqa: E402
 from esa.config import get_settings  # noqa: E402
 from esa.db import SessionLocal, set_tenant_context  # noqa: E402
 from esa.demo_data import build_saas_tables  # noqa: E402
+from esa.ingest.documents import ingest_document_file  # noqa: E402
 from esa.ingest.tabular import ingest_tabular_file  # noqa: E402
 from esa.models import File, Tenant, User  # noqa: E402
 from esa.storage import ensure_bucket, get_s3_client  # noqa: E402
@@ -169,12 +170,13 @@ def seed_demo() -> None:
                     name=filename,
                     mime="application/pdf",
                     bytes=len(pdf_bytes),
-                    status="ready",
+                    status="processing",
                     storage_path=key,
                     uploaded_by=user_id,
                 )
             )
             db.commit()
+        ingest_document_file(file_id, tenant_id)
 
     print(f"Seeded demo workspace for {DEMO_EMAIL} (tenant {tenant_id}).")
 
