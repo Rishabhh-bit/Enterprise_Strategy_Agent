@@ -33,6 +33,7 @@
 | T4.3 | 2026-11-30 | Added `/files/{id}/content` & `/files/{id}/passage`, `PdfPageViewer.tsx` (`pdfjs-dist` + `--highlight` span), wired into `EvidencePanel.tsx`, and added `e2e/passage.spec.ts`. | `ui-audit.mjs`, web `lint`/`typecheck`/`test`/`build`, API checks (41 passed), and Playwright `e2e/passage.spec.ts` (1 passed) all exited 0. |
 | T4.4 | 2026-11-30 | Added `format_search_prompt` (`<document id="...">` wrapping) and `tests/test_acl_enforcement.py` proving restricted chunks are never retrieved or present in captured model prompts without the matching ACL group. | `ruff check`, `mypy --strict esa`, and `pytest -q` (42 passed) all passed. |
 | T4.5 | 2026-11-30 | Implemented `Connector` interface (`esa/connectors/`), `S3Connector` with prefix ACL mapping, `GoogleDriveConnector` with permission mapping & `MockDriveClient` (documented in `OPEN_QUESTIONS.md`). | `ruff check`, `mypy --strict esa`, and `pytest -q` (44 passed) all passed. |
+| T5.1 | 2026-11-30 | Implemented `ResearchAgent`, `ResearchProvider` protocol, `SecEdgarProvider` (robots.txt + rate limit), and `UnconfiguredResearchProvider` fallback (`esa/agents/research.py`, `prompts/research_v1.md`). | `ruff check`, `mypy --strict esa`, and `pytest -q` (46 passed) all passed. |
 
 ## T0.4 Removed Dead Controls Checklist
 
