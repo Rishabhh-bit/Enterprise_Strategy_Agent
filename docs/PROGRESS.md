@@ -42,6 +42,7 @@
 | T6.2 | 2026-11-30 | Implemented `/admin/audit`, `/admin/invitations`, `/admin/users/{id}/role`, `/workspace` (`routers/admin.py`), and `esa audit verify` CLI (`esa/cli.py`). | `ruff check`, `mypy --strict esa`, and `pytest -q` (53 passed, permission matrix + SHA-256 audit chain verify) all passed. |
 | T6.3 | 2026-11-30 | Implemented `esa/limits.py` (per-plan daily cost ceiling from `runs.cost_usd` + 30 runs/hr limit) wired into `POST /threads/{id}/messages`. | `ruff check`, `mypy --strict esa`, and `pytest -q` (54 passed, ceiling blocks new runs with 429) all passed. |
 | T6.4 | 2026-11-30 | Implemented `BillingProvider` protocol, `StubBillingProvider`, and `StripeBillingProvider` skeleton (`esa/billing.py`, documented in `OPEN_QUESTIONS.md`). | `ruff check`, `mypy --strict esa`, and `pytest -q` (55 passed) all passed. |
+| T6.5 | 2026-11-30 | Added OpenTelemetry span middleware, structured JSON request logging (IDs & timings only), and Prometheus `/metrics` endpoint (`esa/observability.py`). | `ruff check`, `mypy --strict esa`, and `pytest -q` (56 passed) all passed. |
 
 ## T0.4 Removed Dead Controls Checklist
 

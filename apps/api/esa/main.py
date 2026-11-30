@@ -1,6 +1,7 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from esa.observability import observability_middleware, render_prometheus_metrics
 from esa.routers.admin import router as admin_router
 from esa.routers.auth import router as auth_router
 from esa.routers.briefs import router as briefs_router
@@ -19,6 +20,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.middleware("http")(observability_middleware)
+
 app.include_router(admin_router)
 app.include_router(auth_router)
 app.include_router(briefs_router)
@@ -31,3 +34,8 @@ app.include_router(watches_router)
 @app.get("/healthz")
 def healthz() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/metrics")
+def metrics() -> Response:
+    return Response(content=render_prometheus_metrics(), media_type="text/plain; version=0.0.4")
