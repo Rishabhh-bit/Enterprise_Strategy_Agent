@@ -57,3 +57,9 @@
 - [x] `Topbar.tsx`: Removed `"Export"` button and `alert(...)` handler
 - [x] `Settings.tsx`: Removed unread `"Agent Capabilities"` toggles, `"Display & Preferences"` static toggles, and `"Notifications"` / `"Security & SSO"` placeholder sections
 - [x] `Sidebar.tsx`: Removed hardcoded `"Recent Chats"` list
+
+## Ledger UI Verification & Refinement Log
+
+| Task | Date | Changes | Verify Output |
+|---|---|---|---|
+| T2.2 | 2026-11-30 | Verified `apps/web/src/styles/tokens.css` (exact light/dark tokens, `@fontsource` Inter Tight / Newsreader / JetBrains Mono, no external font requests). | `grep -rn "fonts.googleapis.com" apps/web/dist` -> 0 matches (`no external font requests in dist`); `npx playwright test e2e/a11y.spec.ts` -> `2 passed (1.1s)` (light & dark WCAG AA). |
