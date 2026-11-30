@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import type { Block, Message } from '../../../../../packages/schema/blocks.ts';
+import { useUiStore } from '../../lib/uiStore.ts';
 import AnswerBlock from './AnswerBlock.tsx';
 import BriefBlock from './BriefBlock.tsx';
 import Caveats from './Caveats.tsx';
@@ -55,6 +57,14 @@ interface TurnProps {
 }
 
 const Turn = ({ question, timestamp, message }: TurnProps) => {
+  const registerCitations = useUiStore((s) => s.registerCitations);
+
+  useEffect(() => {
+    if (message.citations && Object.keys(message.citations).length > 0) {
+      registerCitations(message.citations);
+    }
+  }, [message.citations, registerCitations]);
+
   if (message.role === 'assistant') {
     assertBlockOrder(message.blocks);
   }

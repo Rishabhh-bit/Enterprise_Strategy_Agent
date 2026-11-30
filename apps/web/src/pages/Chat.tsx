@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Send, Sparkles } from 'lucide-react';
 import MessageList from '../components/chat/MessageList.tsx';
+import Turn from '../components/blocks/Turn.tsx';
+import fullMessageFixture from '../fixtures/full-message.json';
+import type { Message as SchemaMessage } from '../../../../packages/schema/blocks.ts';
 import { useSession } from '../lib/auth.ts';
 import './Chat.css';
 
@@ -130,6 +133,17 @@ const Chat = () => {
       sendMessage();
     }
   };
+
+  const isFixture = new URLSearchParams(location.search).get('fixture') === '1';
+  if (isFixture) {
+    return (
+      <Turn
+        question="What drove Q3 churn?"
+        timestamp="10:14"
+        message={fullMessageFixture as unknown as SchemaMessage}
+      />
+    );
+  }
 
   const isEmpty = messages.length === 0;
 

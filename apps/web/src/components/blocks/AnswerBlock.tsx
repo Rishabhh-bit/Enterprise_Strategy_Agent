@@ -41,7 +41,7 @@ const AnswerBlock = ({ block }: Props) => {
               type="button"
               className="cite-btn"
               aria-label={`Open evidence ${part.num}`}
-              onClick={() => openEvidence(part.id)}
+              onClick={(e) => openEvidence(part.id, e.currentTarget)}
             >
               [{part.num}]
             </button>
