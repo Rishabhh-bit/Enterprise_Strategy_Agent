@@ -10,6 +10,8 @@ dependencies = [
   "sqlalchemy>=2.0",
   "psycopg[binary]>=3.2",
   "alembic>=1.13",
+  "argon2-cffi>=23.1",
+  "pyjwt>=2.9",
 ]
 
 [project.optional-dependencies]
@@ -35,3 +37,6 @@ warn_unused_configs = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.setuptools.packages.find]
+include = ["esa*"]

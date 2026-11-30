@@ -9,6 +9,7 @@
 | T0.5 | 2026-11-30 | Added `vitest`, `playwright.config.ts`, `apps/api/pyproject.toml` (`ruff`, `mypy --strict`, `pytest`), `.pre-commit-config.yaml`, and `.github/workflows/ci.yml`. | Web (`npm run lint`, `npm run typecheck`, `npm test`, `npm run build`) and API (`ruff check`, `mypy --strict esa`, `pytest -q`) all exited 0. |
 | T1.1 | 2026-11-30 | Created `infra/compose.yaml` (Postgres+pgvector, Redis, MinIO) and `Makefile` (`up`, `down`, `migrate`, `api`, `web`, `test`). Installed and started `postgresql@18`, `pgvector` (0.8.7), `redis`, and `minio` via Homebrew. | `make up` exited 0; `psql` connected and `CREATE EXTENSION IF NOT EXISTS vector` succeeded (`0.8.7`); `redis-cli ping` returned `PONG`. |
 | T1.2 | 2026-11-30 | Created FastAPI app (`esa/main.py`, `/healthz`), `pydantic-settings` config (`esa/config.py`), SQLAlchemy models & DB helpers (`esa/models.py`, `esa/db.py`), Alembic setup, and `0001_initial_rls` migration with RLS on tenant tables. | `make migrate` exited 0; `ruff check`, `mypy --strict esa`, and `pytest -q` (3 passed, including `test_rls_tenant_isolation`) all passed. |
+| T1.3 | 2026-11-30 | Implemented `DevPasswordProvider` (argon2), `OIDCProvider` stub, JWT access (15m) + rotating refresh (7d) in `httpOnly+Secure+SameSite=Lax` cookies, `/auth/login`, `/auth/logout`, `/me`, `require_role`, and SHA-256 hash-chained `audit_log`. | `ruff check`, `mypy --strict esa`, and `pytest -q` (5 passed: signup/login/failure, cookie flags, 403 role denial, token expiry + rotation) all passed. |
 
 ## T0.4 Removed Dead Controls Checklist
 
