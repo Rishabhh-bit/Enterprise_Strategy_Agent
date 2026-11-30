@@ -1,8 +1,14 @@
 import { useState } from 'react';
 import { User, Bell, Shield, Database, LayoutPanelLeft, CheckCircle } from 'lucide-react';
+import type { ReactNode } from 'react';
 import './Settings.css';
 
-const Toggle = ({ active, onToggle }) => (
+interface ToggleProps {
+  active: boolean;
+  onToggle: () => void;
+}
+
+const Toggle = ({ active, onToggle }: ToggleProps) => (
   <button
     className={`toggle ${active ? 'active' : ''}`}
     onClick={onToggle}
@@ -11,26 +17,37 @@ const Toggle = ({ active, onToggle }) => (
   />
 );
 
+interface Prefs {
+  detailedAnalysis: boolean;
+  autoCharts: boolean;
+  conservativeMode: boolean;
+}
+
+interface NavItem {
+  key: string;
+  icon: ReactNode;
+  label: string;
+}
+
 const Settings = () => {
   const saved = JSON.parse(localStorage.getItem('esa_user') || '{}');
 
-  const [name, setName] = useState(saved.name || '');
-  const [role, setRole] = useState(saved.role || '');
-  const [email] = useState(saved.email || '');
+  const [name, setName] = useState<string>(saved.name || '');
+  const [role, setRole] = useState<string>(saved.role || '');
+  const [email] = useState<string>(saved.email || '');
   const [savedOk, setSavedOk] = useState(false);
   const [error, setError] = useState('');
   const [activeSection, setActiveSection] = useState('profile');
 
-  // Toggle preferences state
-  const [prefs, setPrefs] = useState({
+  const [prefs, setPrefs] = useState<Prefs>({
     detailedAnalysis: true,
     autoCharts: true,
     conservativeMode: false,
   });
 
-  const togglePref = (key) => setPrefs(p => ({ ...p, [key]: !p[key] }));
+  const togglePref = (key: keyof Prefs) => setPrefs(p => ({ ...p, [key]: !p[key] }));
 
-  const handleSave = (e) => {
+  const handleSave = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!name.trim()) { setError('Name cannot be empty.'); return; }
     setError('');
@@ -38,7 +55,6 @@ const Settings = () => {
     localStorage.setItem('esa_user', JSON.stringify(updated));
     setSavedOk(true);
     setTimeout(() => setSavedOk(false), 3000);
-    // Force sidebar to re-read by dispatching a storage event
     window.dispatchEvent(new Event('storage'));
   };
 
@@ -49,7 +65,7 @@ const Settings = () => {
     setSavedOk(false);
   };
 
-  const navItems = [
+  const navItems: NavItem[] = [
     { key: 'profile', icon: <User size={16} />, label: 'Profile Information' },
     { key: 'display', icon: <LayoutPanelLeft size={16} />, label: 'Display & Preferences' },
     { key: 'agents', icon: <Database size={16} />, label: 'Agent Capabilities' },
@@ -57,8 +73,7 @@ const Settings = () => {
     { key: 'security', icon: <Shield size={16} />, label: 'Security & SSO' },
   ];
 
-  // Initials for avatar preview
-  const initials = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+  const initials = name.split(' ').map((w: string) => w[0]).join('').toUpperCase().slice(0, 2);
 
   return (
     <div className="settings-page">
@@ -124,7 +139,7 @@ const Settings = () => {
 
               {savedOk && (
                 <div className="settings-success">
-                  <CheckCircle size={15} /> Profile saved successfully!
+                  <CheckCircle size={15} /> Profile saved successfully
                 </div>
               )}
 
@@ -171,7 +186,7 @@ const Settings = () => {
               </div>
               {savedOk && (
                 <div className="settings-success">
-                  <CheckCircle size={15} /> Preferences saved!
+                  <CheckCircle size={15} /> Preferences saved
                 </div>
               )}
             </form>
@@ -180,7 +195,7 @@ const Settings = () => {
 
         {activeSection === 'display' && (
           <>
-            <h2 className="section-title">Display & Preferences</h2>
+            <h2 className="section-title">Display &amp; Preferences</h2>
             <p className="section-subtitle">Customize the look and feel of the platform.</p>
             <div className="settings-form">
               <div className="preference-item">

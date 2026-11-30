@@ -1,13 +1,21 @@
 import { useState, useEffect } from 'react';
 import { FileBarChart, Download, MoreVertical, Calendar, MessageSquare } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { generatedReports } from './Chat';
+import { generatedReports } from './Chat.tsx';
 import './Reports.css';
+
+interface Report {
+  id: number;
+  title: string;
+  description: string;
+  agents: string[];
+  date: string;
+  size: string;
+}
 
 const Reports = () => {
   const navigate = useNavigate();
-  // Re-render whenever the component mounts so it picks up latest reports
-  const [reports, setReports] = useState([]);
+  const [reports, setReports] = useState<Report[]>([]);
 
   useEffect(() => {
     setReports([...generatedReports]);
@@ -52,7 +60,7 @@ const Reports = () => {
         </div>
       ) : (
         <div className="reports-grid">
-          {reports.map(report => (
+          {reports.map((report: Report) => (
             <div key={report.id} className="report-card">
               <div className="report-card-header">
                 <div className="report-icon">
@@ -70,7 +78,7 @@ const Reports = () => {
 
               <div className="report-meta">
                 <div className="agent-pills-small">
-                  {report.agents.map(agent => (
+                  {report.agents.map((agent: string) => (
                     <span key={agent} className={`agent-pill ${agent.toLowerCase().replace(' ', '-')}`}>
                       {agent}
                     </span>

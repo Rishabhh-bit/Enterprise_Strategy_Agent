@@ -1,10 +1,56 @@
-import { BarChart as BarChartIcon, User, Bot, CheckCircle2, ChevronRight, Activity } from 'lucide-react';
+import { BarChart as BarChartIcon, User, Bot, CheckCircle2, Activity } from 'lucide-react';
 import { 
-  LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer 
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer 
 } from 'recharts';
 import './MessageRenderer.css';
 
-const MessageRenderer = ({ message }) => {
+interface WorkflowStep {
+  step: string;
+  status: string;
+}
+
+interface KPI {
+  label: string;
+  value: string;
+  trend: string;
+  trendValue: string;
+}
+
+interface ChartDataPoint {
+  month: string;
+  value: number;
+}
+
+interface TableData {
+  headers: string[];
+  rows: string[][];
+}
+
+interface Recommendation {
+  title: string;
+  description: string;
+  tag?: string;
+}
+
+interface ChatMessage {
+  id: number;
+  role: string;
+  content?: string;
+  type?: string;
+  agentsUsed?: string[];
+  workflow?: WorkflowStep[];
+  insight?: string;
+  kpis?: KPI[];
+  chartData?: ChartDataPoint[];
+  tableData?: TableData;
+  recommendations?: Recommendation[];
+}
+
+interface MessageRendererProps {
+  message: ChatMessage;
+}
+
+const MessageRenderer = ({ message }: MessageRendererProps) => {
   const isUser = message.role === 'user';
   
   if (isUser) {
@@ -49,7 +95,7 @@ const MessageRenderer = ({ message }) => {
         {message.agentsUsed && (
           <div className="message-agents">
             <span className="agents-label">Agents Used:</span>
-            {message.agentsUsed.map(agent => (
+            {message.agentsUsed.map((agent: string) => (
               <span key={agent} className={`agent-pill ${agent.toLowerCase().replace(' ', '-')}`}>
                 {agent}
               </span>
@@ -60,7 +106,7 @@ const MessageRenderer = ({ message }) => {
         {/* Workflow Steps */}
         {message.workflow && (
           <div className="workflow-steps">
-            {message.workflow.map((step, idx) => (
+            {message.workflow.map((step: WorkflowStep, idx: number) => (
               <div key={idx} className={`workflow-step ${step.status}`}>
                 {step.status === 'done' ? <CheckCircle2 size={12} className="text-success" /> : <Activity size={12} className="animate-spin text-muted" />}
                 <span>{step.step}</span>
@@ -79,7 +125,7 @@ const MessageRenderer = ({ message }) => {
         {/* KPI Grid */}
         {message.kpis && (
            <div className="kpi-grid">
-             {message.kpis.map((kpi, idx) => (
+             {message.kpis.map((kpi: KPI, idx: number) => (
                <div key={idx} className="kpi-card">
                  <div className="kpi-label">{kpi.label}</div>
                  <div className="kpi-value">{kpi.value}</div>
@@ -107,12 +153,12 @@ const MessageRenderer = ({ message }) => {
                     <BarChart data={message.chartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#2A324B" vertical={false} />
                       <XAxis dataKey="month" stroke="#94A3B8" fontSize={11} tickLine={false} axisLine={false} />
-                      <YAxis stroke="#94A3B8" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}%`} />
+                      <YAxis stroke="#94A3B8" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v: number) => `${v}%`} />
                       <Tooltip 
                         contentStyle={{ backgroundColor: '#1E2436', borderColor: '#374151', borderRadius: '8px', color: '#F1F5F9' }}
                         itemStyle={{ color: '#F1F5F9' }}
                       />
-                      <Bar dataKey="churn" fill="#3366FF" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="value" fill="#3366FF" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -125,13 +171,13 @@ const MessageRenderer = ({ message }) => {
                 <table className="data-table">
                   <thead>
                     <tr>
-                      {message.tableData.headers.map((h, i) => <th key={i}>{h}</th>)}
+                      {message.tableData.headers.map((h: string, i: number) => <th key={i}>{h}</th>)}
                     </tr>
                   </thead>
                   <tbody>
-                    {message.tableData.rows.map((row, i) => (
+                    {message.tableData.rows.map((row: string[], i: number) => (
                       <tr key={i}>
-                        {row.map((cell, j) => <td key={j}>{cell}</td>)}
+                        {row.map((cell: string, j: number) => <td key={j}>{cell}</td>)}
                       </tr>
                     ))}
                   </tbody>
@@ -145,7 +191,7 @@ const MessageRenderer = ({ message }) => {
         {message.recommendations && (
           <div className="recommendations-list">
             <div className="rec-header">Strategic Recommendations</div>
-            {message.recommendations.map((rec, idx) => (
+            {message.recommendations.map((rec: Recommendation, idx: number) => (
               <div key={idx} className="recommendation-item">
                 <div className="rec-number">{idx + 1}</div>
                 <div className="rec-content">

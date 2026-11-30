@@ -1,11 +1,11 @@
-import { UploadCloud, FileType2, FileText, CheckCircle2, AlertCircle, RefreshCw, Database, Link, Folder } from 'lucide-react';
+import { UploadCloud, FileType2, FileText, CheckCircle2, AlertCircle, RefreshCw, Database, Link, Folder, Plus } from 'lucide-react';
 import './Upload.css';
 
 const Upload = () => {
   return (
     <div className="upload-page">
       <div className="upload-main">
-        <h2 className="section-title">Upload Documents & Datasets</h2>
+        <h2 className="section-title">Upload Documents &amp; Datasets</h2>
         <p className="section-subtitle">Securely process internal files into the vector database.</p>
         
         <div className="drag-drop-zone">
@@ -116,8 +116,5 @@ const Upload = () => {
     </div>
   );
 };
-
-// Required missing import
-import { Plus } from 'lucide-react';
 
 export default Upload;

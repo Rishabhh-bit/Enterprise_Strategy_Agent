@@ -2,15 +2,19 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { MessageSquare, UploadCloud, FileBarChart, Settings, User, LogOut } from 'lucide-react';
 import './Sidebar.css';
 
+interface EsaUser {
+  name?: string;
+  email?: string;
+}
+
 const Sidebar = () => {
   const navigate = useNavigate();
-  const user = JSON.parse(localStorage.getItem('esa_user') || '{}');
+  const user: EsaUser = JSON.parse(localStorage.getItem('esa_user') || '{}');
   const displayName = user.name || 'User';
   const displayEmail = user.email || '';
-  // Initials from name
   const initials = displayName
     .split(' ')
-    .map(w => w[0])
+    .map((w: string) => w[0])
     .join('')
     .toUpperCase()
     .slice(0, 2);

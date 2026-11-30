@@ -1,6 +1,6 @@
 import { Outlet } from 'react-router-dom';
-import Sidebar from './Sidebar';
-import Topbar from './Topbar';
+import Sidebar from './Sidebar.tsx';
+import Topbar from './Topbar.tsx';
 import './AppLayout.css';
 
 const AppLayout = () => {

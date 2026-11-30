@@ -1,29 +1,27 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import AppLayout from './components/layout/AppLayout';
-import Login from './pages/Login';
-import Chat from './pages/Chat';
-import Upload from './pages/Upload';
-import Reports from './pages/Reports';
-import Settings from './pages/Settings';
+import AppLayout from './components/layout/AppLayout.tsx';
+import Login from './pages/Login.tsx';
+import Chat from './pages/Chat.tsx';
+import Upload from './pages/Upload.tsx';
+import Reports from './pages/Reports.tsx';
+import Settings from './pages/Settings.tsx';
+import type { ReactNode } from 'react';
 
-// Simple auth check — user must have set their name via the login page
-const isLoggedIn = () => !!localStorage.getItem('esa_user');
+const isLoggedIn = (): boolean => !!localStorage.getItem('esa_user');
 
-const PrivateRoute = ({ children }) => {
-  return isLoggedIn() ? children : <Navigate to="/login" replace />;
+const PrivateRoute = ({ children }: { children: ReactNode }) => {
+  return isLoggedIn() ? <>{children}</> : <Navigate to="/login" replace />;
 };
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* If already logged in, redirect away from login */}
         <Route
           path="/login"
           element={isLoggedIn() ? <Navigate to="/chat" replace /> : <Login />}
         />
 
-        {/* Protected layout */}
         <Route
           path="/"
           element={
@@ -39,7 +37,6 @@ function App() {
           <Route path="settings/*" element={<Settings />} />
         </Route>
 
-        {/* Fallback */}
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>

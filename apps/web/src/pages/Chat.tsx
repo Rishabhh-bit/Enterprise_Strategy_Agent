@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Send, Paperclip, Mic, Sparkles } from 'lucide-react';
-import MessageList from '../components/chat/MessageList';
+import MessageList from '../components/chat/MessageList.tsx';
 import './Chat.css';
 
 const SUGGESTIONS = [
@@ -11,16 +11,40 @@ const SUGGESTIONS = [
   "Summarize our product adoption KPIs and flag weak segments",
 ];
 
+interface Report {
+  id: number;
+  title: string;
+  description: string;
+  agents: string[];
+  date: string;
+  size: string;
+}
+
+interface ChatMessage {
+  id: number;
+  role: string;
+  content?: string;
+  type?: string;
+  agentsUsed?: string[];
+  workflow?: { step: string; status: string }[];
+  insight?: string;
+  kpis?: { label: string; value: string; trend: string; trendValue: string }[];
+  chartData?: { month: string; value: number }[];
+  tableData?: { headers: string[]; rows: string[][] };
+  recommendations?: { title: string; description: string; tag?: string }[];
+  reportTitle?: string;
+}
+
 // Store generated reports globally (simulate shared state without Redux)
-export const generatedReports = [];
+export const generatedReports: Report[] = [];
 
 const Chat = () => {
   const location = useLocation();
   const user = JSON.parse(localStorage.getItem('esa_user') || '{}');
-  const [messages, setMessages] = useState([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const bottomRef = useRef(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
   // Reset chat when "New Chat" button is pressed (it passes a fresh reset key)
   useEffect(() => {
@@ -32,18 +56,18 @@ const Chat = () => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const sendMessage = (text) => {
+  const sendMessage = (text?: string) => {
     const query = text || inputText;
     if (!query.trim() || isLoading) return;
     setInputText('');
 
-    const userMsg = { id: Date.now(), role: 'user', content: query };
+    const userMsg: ChatMessage = { id: Date.now(), role: 'user', content: query };
     setMessages(prev => [...prev, userMsg]);
     setIsLoading(true);
 
     // Simulate AI response
     setTimeout(() => {
-      const responseMsg = {
+      const responseMsg: ChatMessage = {
         id: Date.now() + 1,
         role: 'system',
         type: 'complex',
@@ -92,9 +116,9 @@ const Chat = () => {
       // Save to global reports list
       generatedReports.unshift({
         id: Date.now(),
-        title: responseMsg.reportTitle,
+        title: responseMsg.reportTitle || query,
         description: `Analysis generated for: ${query}`,
-        agents: responseMsg.agentsUsed,
+        agents: responseMsg.agentsUsed || [],
         date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
         size: '1.2 MB PDF',
       });
@@ -104,7 +128,7 @@ const Chat = () => {
     }, 2000);
   };
 
-  const handleKeyDown = (e) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       sendMessage();

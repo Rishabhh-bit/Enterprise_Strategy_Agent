@@ -6,7 +6,7 @@ const Topbar = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const getPageInfo = () => {
+  const getPageInfo = (): { title: string; subtitle: string } => {
     switch(location.pathname) {
       case '/chat': return { title: 'Strategy Chat', subtitle: 'Multi-Agent Intelligence' };
       case '/upload': return { title: 'Data Upload', subtitle: 'Manage Sources & Documents' };
@@ -19,7 +19,6 @@ const Topbar = () => {
   const { title, subtitle } = getPageInfo();
 
   const handleNewChat = () => {
-    // Navigate to chat; the Chat page will reset to empty state on mount
     navigate('/chat', { state: { reset: Date.now() } });
   };
 
