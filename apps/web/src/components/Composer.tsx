@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './Composer.css';
 
 interface ComposerProps {
@@ -7,6 +7,7 @@ interface ComposerProps {
   onCancel: () => void;
   onFilesDropped?: (files: FileList) => void;
   sources?: Array<{ id: string; name: string }>;
+  prefill?: string;
 }
 
 const SLASH_COMMANDS = [
@@ -21,10 +22,18 @@ const Composer = ({
   onCancel,
   onFilesDropped,
   sources = [],
+  prefill,
 }: ComposerProps) => {
   const [text, setText] = useState('');
   const [dragOver, setDragOver] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (prefill) {
+      setText(prefill);
+      textareaRef.current?.focus();
+    }
+  }, [prefill]);
 
   const showSlash = text.startsWith('/');
   const lastToken = text.split(/\s+/).pop() ?? '';

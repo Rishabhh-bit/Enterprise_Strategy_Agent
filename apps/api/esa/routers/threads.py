@@ -107,6 +107,13 @@ def create_thread(
     )
 
 
+@router.get("/threads/suggestions")
+def thread_suggestions(
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+) -> dict[str, list[object]]:
+    return {"sources": [], "suggestions": []}
+
+
 @router.get("/threads/{thread_id}", response_model=ThreadDetailOut)
 def get_thread(
     thread_id: uuid.UUID,

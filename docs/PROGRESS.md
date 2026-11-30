@@ -19,6 +19,7 @@
 | T2.5 | 2026-11-30 | Implemented Observable Plot renderer (`PlotChart.tsx`) for line, bar, pie, scatter, heatmap, funnel, waterfall, and table exhibits with View data toggle and SVG/PNG export. | `npm run lint`, `npm run typecheck`, `npm test` (17 passed, all 7 chart kinds + table + SVG parse), and `npm run build` all exited 0. |
 | T2.6 | 2026-11-30 | Implemented `EvidencePanel.tsx` for `query`, `passage`, and `external` citations with focus management and Escape-to-close; wired footnote buttons in `AnswerBlock.tsx` and `Turn.tsx`. | `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and Playwright `e2e/evidence.spec.ts` (1 passed) all exited 0. |
 | T2.7 | 2026-11-30 | Implemented `Composer.tsx` (`@`, `/`, Enter/Shift+Enter, Esc/Stop, drop target), `lib/runs.ts` SSE client, and wired `Chat.tsx` to T1.4 stub run; simplified `Reports.tsx` to Ledger Briefs view. | `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and Playwright `e2e/stream.spec.ts` (1 passed) all exited 0. |
+| T2.8 | 2026-11-30 | Implemented 5.6 empty states (`Workspace` vs `Set up`) and `/threads/suggestions`, removed `recharts`, `lucide-react`, and legacy CSS/components, added `scripts/ui-audit.mjs` and wired it into CI. | `node scripts/ui-audit.mjs` (0 violations), web `lint`/`typecheck`/`test`/`build` (17 passed), and API `ruff`/`mypy`/`pytest` (8 passed) all exited 0. |
 
 ## T0.4 Removed Dead Controls Checklist
 

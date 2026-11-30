@@ -24,6 +24,9 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: UI copy and style audit
+        working-directory: .
+        run: node scripts/ui-audit.mjs
 
   api:
     runs-on: ubuntu-latest

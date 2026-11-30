@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useSession } from '../lib/auth.ts';
 import { applyTheme, getStoredTheme, type ThemeChoice } from '../lib/theme.ts';
-import './Settings.css';
 
 const Settings = () => {
   const { data: user } = useSession();

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import type { Block, Citation, Message } from '../../../../packages/schema/blocks.ts';
 import Composer from '../components/Composer.tsx';
 import Turn, { Question } from '../components/blocks/Turn.tsx';
 import fullMessageFixture from '../fixtures/full-message.json';
+import { apiFetch } from '../lib/api.ts';
 import {
   buildAssistantMessage,
   cancelRun,
@@ -12,6 +14,11 @@ import {
   subscribeRunEvents,
   type StreamStep,
 } from '../lib/runs.ts';
+
+interface SuggestionsResponse {
+  sources: Array<{ id: string; name: string; row_count: number; updated_at: string }>;
+  suggestions: string[];
+}
 
 interface TurnItem {
   id: string;
@@ -22,13 +29,21 @@ interface TurnItem {
 
 const Chat = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const [threadId, setThreadId] = useState<string | null>(null);
   const [turns, setTurns] = useState<TurnItem[]>([]);
   const [activeQuestion, setActiveQuestion] = useState<string | null>(null);
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
   const [steps, setSteps] = useState<StreamStep[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [prefill, setPrefill] = useState<string | undefined>(undefined);
   const unsubRef = useRef<(() => void) | null>(null);
+
+  const { data: workspace } = useQuery<SuggestionsResponse>({
+    queryKey: ['threads', 'suggestions'],
+    queryFn: () => apiFetch<SuggestionsResponse>('/threads/suggestions'),
+    retry: false,
+  });
 
   useEffect(() => {
     return () => {
@@ -129,12 +144,68 @@ const Chat = () => {
     <div className="ledger-thread">
       {turns.length === 0 && !activeQuestion && (
         <section style={{ paddingBottom: 'var(--s5)', borderBottom: '1px solid var(--rule)' }}>
-          <h1 style={{ fontSize: '20px', fontWeight: 600, marginBottom: 'var(--s2)' }}>Set up</h1>
-          <ol style={{ paddingLeft: 'var(--s5)', display: 'flex', flexDirection: 'column', gap: 'var(--s1)' }}>
-            <li>Add a source</li>
-            <li>Wait for indexing</li>
-            <li>Ask a question</li>
-          </ol>
+          {workspace && workspace.sources.length > 0 ? (
+            <>
+              <h1 style={{ fontSize: '20px', fontWeight: 600, marginBottom: 'var(--s3)' }}>
+                Workspace
+              </h1>
+              <ul
+                style={{
+                  listStyle: 'none',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 'var(--s1)',
+                  marginBottom: 'var(--s4)',
+                }}
+              >
+                {workspace.sources.map((src) => (
+                  <li key={src.id} className="mono" style={{ fontSize: '13px' }}>
+                    {src.name} · {src.row_count} rows · {src.updated_at}
+                  </li>
+                ))}
+              </ul>
+              {workspace.suggestions.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s2)' }}>
+                  {workspace.suggestions.slice(0, 3).map((q, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      style={{ textAlign: 'left', maxWidth: 'var(--measure)' }}
+                      onClick={() => setPrefill(q)}
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <h1 style={{ fontSize: '20px', fontWeight: 600, marginBottom: 'var(--s2)' }}>
+                Set up
+              </h1>
+              <ol
+                style={{
+                  paddingLeft: 'var(--s5)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 'var(--s2)',
+                  marginBottom: 'var(--s4)',
+                }}
+              >
+                <li>Add a source</li>
+                <li>Wait for indexing</li>
+                <li>Ask a question</li>
+              </ol>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => navigate('/upload')}
+              >
+                Add a source
+              </button>
+            </>
+          )}
         </section>
       )}
 
@@ -162,6 +233,8 @@ const Chat = () => {
         isRunning={activeRunId !== null}
         onSend={handleSend}
         onCancel={handleCancel}
+        sources={workspace?.sources.map((s) => ({ id: s.id, name: s.name })) ?? []}
+        prefill={prefill}
       />
     </div>
   );
