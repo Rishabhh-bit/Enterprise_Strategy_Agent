@@ -1,0 +1,59 @@
+corpus:
+  - doc_id: retention_policy
+    text: "Mid-Market accounts with more than 20 percent drop in weekly active seats receive proactive CSM outreach within 7 days."
+  - doc_id: pricing_guidelines
+    text: "Enterprise renewal discounts above 10 percent require VP Finance approval before signature."
+  - doc_id: security_sla
+    text: "All tenant data is isolated via Postgres row-level security and encrypted at rest using AES-256."
+  - doc_id: onboarding_playbook
+    text: "SMB tier customers complete guided onboarding within 14 days using automated activation checklists."
+  - doc_id: incident_response
+    text: "Severity 1 production incidents must be acknowledged by the on-call engineer within 15 minutes."
+  - doc_id: data_retention
+    text: "Uploaded Parquet files and audit logs are retained for 7 years unless deleted by an Owner."
+  - doc_id: emea_expansion
+    text: "EMEA enterprise expansion targets Germany, France, and the United Kingdom with localized billing in EUR and GBP."
+  - doc_id: partner_program
+    text: "Certified implementation partners receive a 15 percent referral commission on first-year ARR."
+
+cases:
+  - { id: d01, question: "When do Mid-Market accounts receive proactive CSM outreach?", expect_doc: retention_policy }
+  - { id: d02, question: "What weekly active seats drop triggers CSM outreach?", expect_doc: retention_policy }
+  - { id: d03, question: "How many days for proactive CSM outreach?", expect_doc: retention_policy }
+  - { id: d04, question: "Who approves Enterprise renewal discounts above 10 percent?", expect_doc: pricing_guidelines }
+  - { id: d05, question: "What discount threshold requires VP Finance approval?", expect_doc: pricing_guidelines }
+  - { id: d06, question: "How is tenant data isolated in the database?", expect_doc: security_sla }
+  - { id: d07, question: "What encryption standard is used at rest?", expect_doc: security_sla }
+  - { id: d08, question: "How long does SMB guided onboarding take?", expect_doc: onboarding_playbook }
+  - { id: d09, question: "What do SMB tier customers use for activation?", expect_doc: onboarding_playbook }
+  - { id: d10, question: "What is the acknowledgment SLA for Severity 1 incidents?", expect_doc: incident_response }
+  - { id: d11, question: "Who acknowledges Severity 1 production incidents?", expect_doc: incident_response }
+  - { id: d12, question: "How long are audit logs and Parquet files retained?", expect_doc: data_retention }
+  - { id: d13, question: "Who can delete retained Parquet files?", expect_doc: data_retention }
+  - { id: d14, question: "Which countries are targeted for EMEA enterprise expansion?", expect_doc: emea_expansion }
+  - { id: d15, question: "Which currencies are supported for EMEA localized billing?", expect_doc: emea_expansion }
+  - { id: d16, question: "What commission do certified implementation partners receive?", expect_doc: partner_program }
+  - { id: d17, question: "What is the referral commission on first-year ARR?", expect_doc: partner_program }
+  - { id: d18, question: "Proactive CSM outreach policy for Mid-Market churn", expect_doc: retention_policy }
+  - { id: d19, question: "VP Finance signature requirement on renewal discounts", expect_doc: pricing_guidelines }
+  - { id: d20, question: "Postgres row-level security and AES-256 encryption", expect_doc: security_sla }
+  - { id: d21, question: "Automated activation checklists for SMB onboarding", expect_doc: onboarding_playbook }
+  - { id: d22, question: "On-call engineer 15 minutes response for Sev 1", expect_doc: incident_response }
+  - { id: d23, question: "7 years retention policy for audit logs", expect_doc: data_retention }
+  - { id: d24, question: "Germany France United Kingdom EUR GBP billing", expect_doc: emea_expansion }
+  - { id: d25, question: "Certified partner referral commission percentage", expect_doc: partner_program }
+  - { id: d26, question: "What triggers Mid-Market retention outreach?", expect_doc: retention_policy }
+  - { id: d27, question: "Approval needed for enterprise discounts", expect_doc: pricing_guidelines }
+  - { id: d28, question: "Database tenant isolation mechanism", expect_doc: security_sla }
+  - { id: d29, question: "14 day SMB onboarding timeline", expect_doc: onboarding_playbook }
+  - { id: d30, question: "Severity 1 incident response time", expect_doc: incident_response }
+  - { id: d31, question: "Parquet file retention period", expect_doc: data_retention }
+  - { id: d32, question: "EMEA localized billing currencies", expect_doc: emea_expansion }
+  - { id: d33, question: "Implementation partner ARR commission", expect_doc: partner_program }
+  - { id: d34, question: "Weekly active seats drop threshold", expect_doc: retention_policy }
+  - { id: d35, question: "Renewal discount VP Finance rule", expect_doc: pricing_guidelines }
+  - { id: d36, question: "AES-256 encryption at rest SLA", expect_doc: security_sla }
+  - { id: d37, question: "SMB tier activation checklists", expect_doc: onboarding_playbook }
+  - { id: d38, question: "On-call engineer acknowledgment time", expect_doc: incident_response }
+  - { id: d39, question: "Owner deletion of audit logs and Parquet", expect_doc: data_retention }
+  - { id: d40, question: "United Kingdom and Germany enterprise expansion", expect_doc: emea_expansion }
