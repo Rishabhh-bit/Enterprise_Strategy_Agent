@@ -30,6 +30,7 @@
 | T3.8 | 2026-11-30 | Created `scripts/seed_demo.py` seeding `demo@esa.local` tenant with synthetic SaaS datasets (`accounts`, `monthly_usage`, `churn_events`, `pricing`) and 3 policy PDFs. | `seed_demo.py` ran cleanly and `e2e/analyst.spec.ts` passed against seeded workspace. |
 | T4.1 | 2026-11-30 | Added `chunks` table with `vector(1024)` + GIN FTS + RLS (`0003_chunks_pgvector`), `esa/embeddings.py`, `esa/ingest/documents.py` (PDF/DOCX/PPTX/TXT parsing, page+span chunking, ACLs), and wired into `/files/{id}/complete`. | `make migrate`, `ruff check`, `mypy --strict esa`, and `pytest -q` (40 passed, including PDF page-number verification) all passed. |
 | T4.2 | 2026-11-30 | Implemented `SearchAgent` (`esa/agents/search.py`, `prompts/search_v1.md`) with tenant+ACL pre-filtering, pgvector + Postgres FTS top-50, RRF, and rerank; added 40-case `evals/golden/docs.yaml`. | `ruff check`, `mypy --strict esa`, and `pytest -q` (41 passed, `recall@5 >= 85%` on 40 questions) all passed. |
+| T4.3 | 2026-11-30 | Added `/files/{id}/content` & `/files/{id}/passage`, `PdfPageViewer.tsx` (`pdfjs-dist` + `--highlight` span), wired into `EvidencePanel.tsx`, and added `e2e/passage.spec.ts`. | `ui-audit.mjs`, web `lint`/`typecheck`/`test`/`build`, API checks (41 passed), and Playwright `e2e/passage.spec.ts` (1 passed) all exited 0. |
 
 ## T0.4 Removed Dead Controls Checklist
 

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api.ts';
 import { useUiStore } from '../lib/uiStore.ts';
 import { CloseIcon, ExternalIcon } from '../ui/icons.tsx';
+import PdfPageViewer from './PdfPageViewer.tsx';
 
 interface ResultRowsResponse {
   result_id: string;
@@ -128,10 +129,12 @@ const EvidencePanel = () => {
           <div className="mono muted">
             Document {citation.file_id} · Page {citation.page ?? 1}
           </div>
-          {citation.span && (
-            <div className="mono" style={{ fontSize: '12px' }}>
-              Character span: {citation.span[0]}–{citation.span[1]}
-            </div>
+          {citation.file_id && (
+            <PdfPageViewer
+              fileId={citation.file_id}
+              page={citation.page ?? 1}
+              span={citation.span}
+            />
           )}
         </div>
       ) : (

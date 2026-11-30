@@ -4,7 +4,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
@@ -14,8 +14,8 @@ from esa.config import get_settings
 from esa.db import SessionLocal, get_db, set_tenant_context
 from esa.ingest.documents import ingest_document_file
 from esa.ingest.tabular import ingest_tabular_file
-from esa.models import File, TableProfile
-from esa.storage import NoOpVirusScanner, create_presigned_post, delete_object
+from esa.models import Chunk, File, TableProfile
+from esa.storage import NoOpVirusScanner, create_presigned_post, delete_object, get_s3_client
 
 router = APIRouter(tags=["files"])
 
@@ -249,6 +249,46 @@ def get_file(
             for p in profiles
         ],
     )
+
+
+@router.get("/files/{file_id}/content")
+def get_file_content(
+    file_id: uuid.UUID,
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> Response:
+    set_tenant_context(db, user.tenant_id)
+    f = db.scalars(select(File).where(File.id == file_id, File.tenant_id == user.tenant_id)).first()
+    if f is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
+    settings = get_settings()
+    obj = get_s3_client().get_object(Bucket=settings.s3_bucket, Key=f.storage_path)
+    data = obj["Body"].read()
+    return Response(content=data, media_type=f.mime)
+
+
+@router.get("/files/{file_id}/passage")
+def get_file_passage(
+    file_id: uuid.UUID,
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+    page: int = Query(default=1, ge=1),
+) -> dict[str, Any]:
+    set_tenant_context(db, user.tenant_id)
+    chunks = db.scalars(
+        select(Chunk)
+        .where(
+            Chunk.file_id == file_id,
+            Chunk.tenant_id == user.tenant_id,
+            Chunk.page == page,
+        )
+        .order_by(Chunk.span_start)
+    ).all()
+    return {
+        "file_id": str(file_id),
+        "page": page,
+        "text": "\n".join(c.text for c in chunks),
+    }
 
 
 @router.delete("/files/{file_id}")
