@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from esa.auth import CurrentUser, get_current_user
 from esa.db import SessionLocal, get_db, set_tenant_context
+from esa.limits import check_run_limits
 from esa.models import File, Message, Run, TableProfile, Thread
 from esa.orchestrator.executor import execute_analysis_run
 
@@ -145,6 +146,7 @@ def get_thread(
     db: Annotated[Session, Depends(get_db)],
 ) -> ThreadDetailOut:
     set_tenant_context(db, user.tenant_id)
+    check_run_limits(db, user.tenant_id)
     thread = db.scalars(select(Thread).where(Thread.id == thread_id)).first()
     if thread is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Thread not found")
@@ -178,6 +180,7 @@ def update_thread(
     db: Annotated[Session, Depends(get_db)],
 ) -> ThreadOut:
     set_tenant_context(db, user.tenant_id)
+    check_run_limits(db, user.tenant_id)
     thread = db.scalars(select(Thread).where(Thread.id == thread_id)).first()
     if thread is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Thread not found")
@@ -199,6 +202,7 @@ def delete_thread(
     db: Annotated[Session, Depends(get_db)],
 ) -> dict[str, bool]:
     set_tenant_context(db, user.tenant_id)
+    check_run_limits(db, user.tenant_id)
     thread = db.scalars(select(Thread).where(Thread.id == thread_id)).first()
     if thread is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Thread not found")
@@ -215,6 +219,7 @@ def post_message(
     db: Annotated[Session, Depends(get_db)],
 ) -> RunCreatedOut:
     set_tenant_context(db, user.tenant_id)
+    check_run_limits(db, user.tenant_id)
     thread = db.scalars(select(Thread).where(Thread.id == thread_id)).first()
     if thread is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Thread not found")

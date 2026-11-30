@@ -40,6 +40,7 @@
 | T5.5 | 2026-11-30 | Implemented session memory (`orchestrator/memory.py`) summarizing last N turns for router & analyst context, plus `evals/golden/multiturn.yaml` and `tests/test_multiturn.py`. | `ruff check`, `mypy --strict esa`, and `pytest -q` (51 passed, including multi-turn "drill into Mid-Market" follow-up) all passed. |
 | T6.1 | 2026-11-30 | Added `watches` table (`0005_watches`), `esa/notifications.py` (`EmailNotifier`, `SmtpNotifier`, `InMemoryNotifier`), `/watches` CRUD + threshold evaluation (`routers/watches.py`), and `Watches.tsx` UI. | `make migrate`, `ui-audit.mjs`, API `ruff`/`mypy`/`pytest` (52 passed, threshold crossing triggers alert), and web checks (17 passed) all passed. |
 | T6.2 | 2026-11-30 | Implemented `/admin/audit`, `/admin/invitations`, `/admin/users/{id}/role`, `/workspace` (`routers/admin.py`), and `esa audit verify` CLI (`esa/cli.py`). | `ruff check`, `mypy --strict esa`, and `pytest -q` (53 passed, permission matrix + SHA-256 audit chain verify) all passed. |
+| T6.3 | 2026-11-30 | Implemented `esa/limits.py` (per-plan daily cost ceiling from `runs.cost_usd` + 30 runs/hr limit) wired into `POST /threads/{id}/messages`. | `ruff check`, `mypy --strict esa`, and `pytest -q` (54 passed, ceiling blocks new runs with 429) all passed. |
 
 ## T0.4 Removed Dead Controls Checklist
 
