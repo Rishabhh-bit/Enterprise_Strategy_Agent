@@ -1,0 +1,17 @@
+# ESA Security Review Checklist
+
+Maps every requirement in Section 8 to its implementation and automated verification test.
+
+| Area | Requirement | Implementation | Verification Test |
+|---|---|---|---|
+| **SQL** | DuckDB read-only, tenant Parquet views only, deny `COPY`/`ATTACH`/`INSTALL`/`LOAD`/`PRAGMA`/file/network funcs, `sqlglot` `SELECT`/`WITH` allow-list, 20 s timeout, 10k row cap, 100 preview cap | `apps/api/esa/sandbox.py` (`validate_sql`, `execute_sandboxed_sql`) | `apps/api/tests/test_sandbox.py` (`test_attack_corpus_rejected`, `test_preview_capped_at_100`) |
+| **Python** | Only vetted helpers in `esa/analytics/`; no `exec`/`eval` of model output | `apps/api/esa/analytics/__init__.py` | `apps/api/tests/test_analyst_and_evals.py` (`test_analytics_helpers`) |
+| **Tenancy** | Postgres RLS on all tenant-owned tables (`FORCE ROW LEVEL SECURITY`), `app.tenant_id` set per request, server-resolved S3 paths | `apps/api/alembic/versions/0001..0005`, `apps/api/esa/db.py` (`set_tenant_context`) | `apps/api/tests/test_rls.py` (`test_rls_tenant_isolation`) |
+| **Auth** | `AuthProvider` with `DevPasswordProvider` (argon2, `httpOnly+Secure+SameSite=Lax` cookies, 15m access + rotating 7d refresh JWT), `OIDCProvider` stub, no `localStorage` tokens | `apps/api/esa/auth.py`, `apps/api/esa/routers/auth.py`, `apps/web/src/lib/auth.ts` | `apps/api/tests/test_auth.py` (`test_login_signup_and_failure`, `test_role_denial_and_token_expiry`), `apps/web/e2e/auth.spec.ts` |
+| **Roles** | `Owner`, `Admin`, `Analyst`, `Viewer`; Viewers cannot upload, delete, or export; enforced in API dependencies | `apps/api/esa/auth.py` (`require_role`), `routers/{files,briefs,watches,admin}.py` | `apps/api/tests/test_permissions.py` (`test_permission_matrix_and_audit_chain`) |
+| **PII** | Regex + column-name heuristics at ingestion (`is_pii`); mask PII in non-Admin previews | `apps/api/esa/ingest/tabular.py` (`detect_pii`), `routers/files.py` (`get_file`) | `apps/api/tests/test_tabular_ingest.py` (`test_xlsx_and_pii_detection`) |
+| **Uploads** | Allow-list MIME/extension, max 200 MB, reject archives, `VirusScanner` hook (`NoOpVirusScanner`) | `apps/api/esa/routers/files.py`, `apps/api/esa/storage.py` | `apps/api/tests/test_tabular_ingest.py`, `apps/web/e2e/upload.spec.ts` |
+| **Audit** | Hash-chained `audit_log` (`sha256(prev_hash \|\| canonical_json(row))`) on login, upload, delete, export, role change, admin read; `esa audit verify` CLI | `apps/api/esa/auth.py` (`append_audit_log`), `apps/api/esa/cli.py` (`verify_audit_chain`) | `apps/api/tests/test_permissions.py` (`test_permission_matrix_and_audit_chain`) |
+| **Logging** | Never log document text, SQL results, or secrets; log request IDs and timings only | `apps/api/esa/observability.py` (`observability_middleware`) | `apps/api/tests/test_observability.py` (`test_metrics_and_request_id_header`) |
+| **Prompt injection** | `<document id="...">` wrapping, non-instruction rule in system prompts, Pydantic schema validation, ACL pre-filtering before ranking/prompting | `apps/api/esa/agents/search.py`, `apps/api/esa/prompts/*.md` | `apps/api/tests/test_acl_enforcement.py` (`test_acl_blocks_restricted_chunk_from_retrieval_and_prompt`) |
+| **Rate limits** | Per-user 30 runs/hour; per-tenant daily cost ceiling from `plan` | `apps/api/esa/limits.py` (`check_run_limits`) | `apps/api/tests/test_limits.py` (`test_daily_cost_ceiling_blocks_new_runs`) |
