@@ -44,6 +44,7 @@
 | T6.4 | 2026-11-30 | Implemented `BillingProvider` protocol, `StubBillingProvider`, and `StripeBillingProvider` skeleton (`esa/billing.py`, documented in `OPEN_QUESTIONS.md`). | `ruff check`, `mypy --strict esa`, and `pytest -q` (55 passed) all passed. |
 | T6.5 | 2026-11-30 | Added OpenTelemetry span middleware, structured JSON request logging (IDs & timings only), and Prometheus `/metrics` endpoint (`esa/observability.py`). | `ruff check`, `mypy --strict esa`, and `pytest -q` (56 passed) all passed. |
 | T6.6 | 2026-11-30 | Created `docs/SECURITY.md` mapping every Section 8 security control to its implementation and automated test. | All mapped tests pass in `pytest -q` (56 passed). |
+| T6.7 | 2026-11-30 | Created `docs/USER_GUIDE.md`, `docs/DATA_HANDLING.md`, `scripts/gen_openapi.py`, `docs/openapi.json`, and `docs/API_REFERENCE.md`. | `gen_openapi.py` succeeded; full suite (`ui-audit.mjs`, `evals/run.py`, API `ruff`/`mypy`/`pytest`, web `lint`/`typecheck`/`test`/`build`, Playwright E2E) verified. |
 
 ## T0.4 Removed Dead Controls Checklist
 
