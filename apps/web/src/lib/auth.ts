@@ -4,6 +4,7 @@ import { apiFetch } from './api.ts';
 export interface SessionUser {
   id: string;
   tenant_id: string;
+  tenant_name?: string | null;
   email: string;
   role: string;
 }

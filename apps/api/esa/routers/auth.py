@@ -15,6 +15,7 @@ from esa.auth import (
     set_auth_cookies,
 )
 from esa.db import get_db
+from esa.models import Tenant
 
 router = APIRouter(tags=["auth"])
 
@@ -29,6 +30,7 @@ class LoginRequest(BaseModel):
 class UserResponse(BaseModel):
     id: str
     tenant_id: str
+    tenant_name: str | None = None
     email: str
     role: str
 
@@ -59,9 +61,11 @@ def login(
     refresh = create_refresh_token(user.id, user.tenant_id, user.role)
     set_auth_cookies(response, access, refresh)
 
+    tenant = db.get(Tenant, user.tenant_id)
     return UserResponse(
         id=str(user.id),
         tenant_id=str(user.tenant_id),
+        tenant_name=tenant.name if tenant else None,
         email=user.email,
         role=user.role,
     )
@@ -74,10 +78,15 @@ def logout(response: Response) -> dict[str, bool]:
 
 
 @router.get("/me", response_model=UserResponse)
-def me(current_user: Annotated[CurrentUser, Depends(get_current_user)]) -> UserResponse:
+def me(
+    current_user: Annotated[CurrentUser, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> UserResponse:
+    tenant = db.get(Tenant, current_user.tenant_id)
     return UserResponse(
         id=str(current_user.id),
         tenant_id=str(current_user.tenant_id),
+        tenant_name=tenant.name if tenant else None,
         email=current_user.email,
         role=current_user.role,
     )

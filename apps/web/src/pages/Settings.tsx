@@ -32,16 +32,17 @@ const Settings = () => {
           </div>
 
           <div className="form-group">
-            <label htmlFor="account-email">Email</label>
-            <input id="account-email" type="email" value={user?.email || ''} readOnly />
-          </div>
-          <div className="form-group">
             <label htmlFor="account-role">Role</label>
             <input id="account-role" type="text" value={user?.role || ''} readOnly />
           </div>
           <div className="form-group">
-            <label htmlFor="account-tenant">Tenant ID</label>
-            <input id="account-tenant" type="text" value={user?.tenant_id || ''} readOnly />
+            <label htmlFor="account-workspace">Workspace name</label>
+            <input
+              id="account-workspace"
+              type="text"
+              value={user?.tenant_name || user?.tenant_id || ''}
+              readOnly
+            />
           </div>
         </div>
       </div>

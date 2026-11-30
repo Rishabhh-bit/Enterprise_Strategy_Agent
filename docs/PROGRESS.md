@@ -63,3 +63,4 @@
 | Task | Date | Changes | Verify Output |
 |---|---|---|---|
 | T2.2 | 2026-11-30 | Verified `apps/web/src/styles/tokens.css` (exact light/dark tokens, `@fontsource` Inter Tight / Newsreader / JetBrains Mono, no external font requests). | `grep -rn "fonts.googleapis.com" apps/web/dist` -> 0 matches (`no external font requests in dist`); `npx playwright test e2e/a11y.spec.ts` -> `2 passed (1.1s)` (light & dark WCAG AA). |
+| T2.3 | 2026-11-30 | Added `tenant_name` to `/auth/login` & `/me` (`apps/api/esa/routers/auth.py`, `apps/web/src/lib/auth.ts`), stripped `Settings.tsx` to Theme, Role, and Workspace name, and verified `Rail` + 3-column responsive layout. | `ruff`/`mypy`/`pytest -q tests/test_auth.py` -> `2 passed`; `npx playwright test e2e/shell.spec.ts` -> `1 passed (1.0s)`, saved `docs/screens/shell-{1440,1024,390}.png`. |
