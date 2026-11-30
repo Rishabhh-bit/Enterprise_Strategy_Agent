@@ -6,6 +6,7 @@ from esa.routers.briefs import router as briefs_router
 from esa.routers.files import router as files_router
 from esa.routers.results import router as results_router
 from esa.routers.threads import router as threads_router
+from esa.routers.watches import router as watches_router
 
 app = FastAPI(title="Enterprise Strategy Agent API", version="0.1.0")
 
@@ -22,6 +23,7 @@ app.include_router(briefs_router)
 app.include_router(files_router)
 app.include_router(results_router)
 app.include_router(threads_router)
+app.include_router(watches_router)
 
 
 @app.get("/healthz")
