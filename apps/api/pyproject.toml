@@ -35,6 +35,9 @@ dev = [
   "mypy>=1.11",
 ]
 
+[project.scripts]
+esa = "esa.cli:main"
+
 [tool.ruff]
 target-version = "py312"
 line-length = 100

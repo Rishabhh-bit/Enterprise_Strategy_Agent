@@ -39,6 +39,7 @@
 | T5.4 | 2026-11-30 | Added `exports` table (`0004_exports`), `esa/export.py` (HTML->PDF via headless Chromium + `python-pptx` with embedded chart PNG/SVG and numbered source list), and `/briefs/{id}/export`, `/exports/{id}`, `/briefs`. | `make migrate`, `ruff check`, `mypy --strict esa`, and `pytest -q` (50 passed, PDF + PPTX open and map footnotes to source list) all passed. |
 | T5.5 | 2026-11-30 | Implemented session memory (`orchestrator/memory.py`) summarizing last N turns for router & analyst context, plus `evals/golden/multiturn.yaml` and `tests/test_multiturn.py`. | `ruff check`, `mypy --strict esa`, and `pytest -q` (51 passed, including multi-turn "drill into Mid-Market" follow-up) all passed. |
 | T6.1 | 2026-11-30 | Added `watches` table (`0005_watches`), `esa/notifications.py` (`EmailNotifier`, `SmtpNotifier`, `InMemoryNotifier`), `/watches` CRUD + threshold evaluation (`routers/watches.py`), and `Watches.tsx` UI. | `make migrate`, `ui-audit.mjs`, API `ruff`/`mypy`/`pytest` (52 passed, threshold crossing triggers alert), and web checks (17 passed) all passed. |
+| T6.2 | 2026-11-30 | Implemented `/admin/audit`, `/admin/invitations`, `/admin/users/{id}/role`, `/workspace` (`routers/admin.py`), and `esa audit verify` CLI (`esa/cli.py`). | `ruff check`, `mypy --strict esa`, and `pytest -q` (53 passed, permission matrix + SHA-256 audit chain verify) all passed. |
 
 ## T0.4 Removed Dead Controls Checklist
 

@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from esa.routers.admin import router as admin_router
 from esa.routers.auth import router as auth_router
 from esa.routers.briefs import router as briefs_router
 from esa.routers.files import router as files_router
@@ -18,6 +19,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(admin_router)
 app.include_router(auth_router)
 app.include_router(briefs_router)
 app.include_router(files_router)
