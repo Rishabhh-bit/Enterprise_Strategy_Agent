@@ -12,6 +12,7 @@ export interface LoginPayload {
   email: string;
   password: string;
   tenant_name?: string;
+  mode?: 'signin' | 'signup';
 }
 
 export const ME_QUERY_KEY = ['me'] as const;

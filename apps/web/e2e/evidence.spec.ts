@@ -3,9 +3,10 @@ import { test, expect } from '@playwright/test';
 test('evidence panel opens on [1] click and supports keyboard-only path', async ({ page }) => {
   const email = `evidence-${Date.now()}@acme.test`;
   await page.goto('/login');
+  await page.getByRole('tab', { name: 'Create account' }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('evidence-password-123');
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page).toHaveURL(/\/chat$/);
 
   await page.goto('/chat?fixture=1');

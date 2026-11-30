@@ -3,9 +3,10 @@ import { test, expect } from '@playwright/test';
 test('upload 5 MB CSV to MinIO and transition uploaded -> processing -> ready', async ({ page }) => {
   const email = `upload-${Date.now()}@acme.test`;
   await page.goto('/login');
+  await page.getByRole('tab', { name: 'Create account' }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('upload-password-123');
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page).toHaveURL(/\/chat$/);
 
   await page.goto('/upload');

@@ -3,9 +3,10 @@ import { test, expect } from '@playwright/test';
 test('composer sends message and renders stub run answer and trace', async ({ page }) => {
   const email = `stream-${Date.now()}@acme.test`;
   await page.goto('/login');
+  await page.getByRole('tab', { name: 'Create account' }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('stream-password-123');
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page).toHaveURL(/\/chat$/);
 
   const textarea = page.getByLabel('Ask a question');

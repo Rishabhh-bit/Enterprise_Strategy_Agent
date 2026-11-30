@@ -4,9 +4,10 @@ test('sign up, refresh stays signed in, sign out returns to sign-in', async ({ p
   const email = `e2e-${Date.now()}@acme.test`;
 
   await page.goto('/login');
+  await page.getByRole('tab', { name: 'Create account' }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('e2e-password-123');
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Create account' }).click();
 
   await expect(page).toHaveURL(/\/chat$/);
   await expect(page.getByText(email).first()).toBeVisible();

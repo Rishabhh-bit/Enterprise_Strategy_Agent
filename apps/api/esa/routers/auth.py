@@ -23,6 +23,7 @@ class LoginRequest(BaseModel):
     email: str
     password: str
     tenant_name: str | None = None
+    mode: str | None = None
 
 
 class UserResponse(BaseModel):
@@ -43,6 +44,7 @@ def login(
         email=body.email.strip().lower(),
         password=body.password,
         tenant_name=body.tenant_name,
+        mode=body.mode,
     )
     append_audit_log(
         db=db,

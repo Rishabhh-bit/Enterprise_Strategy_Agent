@@ -259,10 +259,16 @@ def get_or_create_dev_user(
     email: str,
     password: str,
     tenant_name: str | None = None,
+    mode: str | None = None,
 ) -> User:
     provider = get_dev_provider()
     existing = db.scalars(select(User).where(User.email == email)).first()
     if existing is not None:
+        if mode == "signup":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Account already exists. Use Sign in.",
+            )
         if not existing.password_hash or not provider.verify_password(
             existing.password_hash, password
         ):
@@ -272,6 +278,12 @@ def get_or_create_dev_user(
             )
         set_tenant_context(db, existing.tenant_id)
         return existing
+
+    if mode == "signin":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Account not found. Use Create account.",
+        )
 
     # First signup creates a new tenant and Owner user
     tenant = Tenant(

@@ -8,9 +8,10 @@ const WIDTHS = [1440, 1024, 390] as const;
 test('capture responsive shell screenshots at 1440, 1024, 390', async ({ page }) => {
   const email = `shell-${Date.now()}@acme.test`;
   await page.goto('/login');
+  await page.getByRole('tab', { name: 'Create account' }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('shell-password-123');
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page).toHaveURL(/\/chat$/);
 
   for (const width of WIDTHS) {

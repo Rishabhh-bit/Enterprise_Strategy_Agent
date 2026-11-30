@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Login from '../pages/Login.tsx';
 
 describe('Login page', () => {
-  it('renders the sign-in form', () => {
+  it('renders Sign in and Create account options', () => {
     const qc = new QueryClient();
     render(
       <QueryClientProvider client={qc}>
@@ -14,7 +14,8 @@ describe('Login page', () => {
         </MemoryRouter>
       </QueryClientProvider>
     );
-    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Sign in' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Create account' })).toBeTruthy();
     expect(screen.getByLabelText('Email')).toBeTruthy();
     expect(screen.getByLabelText('Password')).toBeTruthy();
   });
