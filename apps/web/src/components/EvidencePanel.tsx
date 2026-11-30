@@ -1,10 +1,31 @@
 import { useEffect, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { apiFetch } from '../lib/api.ts';
 import { useUiStore } from '../lib/uiStore.ts';
 import { CloseIcon, ExternalIcon } from '../ui/icons.tsx';
+
+interface ResultRowsResponse {
+  result_id: string;
+  sql: string;
+  row_count: number;
+  rows: Record<string, unknown>[];
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const EvidencePanel = () => {
   const { evidenceOpen, activeCitationId, citations, closeEvidence } = useUiStore();
   const panelRef = useRef<HTMLElement>(null);
+
+  const citation = activeCitationId ? citations[activeCitationId] : undefined;
+  const resultId = citation?.kind === 'query' ? citation.result_id ?? null : null;
+
+  const { data: resultData } = useQuery<ResultRowsResponse>({
+    queryKey: ['evidence-rows', resultId],
+    queryFn: () => apiFetch<ResultRowsResponse>(`/results/${resultId}/rows?limit=100&offset=0`),
+    enabled: Boolean(evidenceOpen && resultId && UUID_RE.test(resultId)),
+    retry: false,
+  });
 
   useEffect(() => {
     if (!evidenceOpen) return;
@@ -22,7 +43,8 @@ const EvidencePanel = () => {
 
   if (!evidenceOpen) return null;
 
-  const citation = activeCitationId ? citations[activeCitationId] : undefined;
+  const previewRows = resultData?.rows ?? [];
+  const previewCols = previewRows.length > 0 ? Object.keys(previewRows[0]) : [];
 
   return (
     <aside
@@ -54,9 +76,9 @@ const EvidencePanel = () => {
       ) : citation.kind === 'query' ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s3)' }}>
           <div className="mono muted">
-            Query result · {citation.result_id} · {citation.row_count ?? 0} rows
+            Query result · {citation.result_id} · {resultData?.row_count ?? citation.row_count ?? 0} rows
           </div>
-          {citation.sql && (
+          {(resultData?.sql || citation.sql) && (
             <pre
               className="mono"
               style={{
@@ -69,8 +91,36 @@ const EvidencePanel = () => {
                 fontSize: '12px',
               }}
             >
-              {citation.sql}
+              {resultData?.sql ?? citation.sql}
             </pre>
+          )}
+          {previewRows.length > 0 && (
+            <div style={{ overflowX: 'auto' }}>
+              <table>
+                <thead>
+                  <tr>
+                    {previewCols.map((col) => (
+                      <th key={col}>{col}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {previewRows.slice(0, 20).map((row, i) => (
+                    <tr key={i}>
+                      {previewCols.map((col) => {
+                        const val = row[col];
+                        const isNum = typeof val === 'number';
+                        return (
+                          <td key={col} className={isNum ? 'num' : undefined}>
+                            {String(val ?? '')}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       ) : citation.kind === 'passage' ? (

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ExhibitKind } from '../../../../packages/schema/blocks.ts';
 import Exhibit from '../components/blocks/Exhibit.tsx';
 import { buildPlotNode, serializePlotSvg } from '../components/blocks/PlotChart.tsx';
@@ -29,34 +30,40 @@ describe('Exhibit and Observable Plot renderer', () => {
       expect(parsed.querySelector('svg')).not.toBeNull();
       expect(parsed.querySelector('parsererror')).toBeNull();
 
+      const qc = new QueryClient();
       const { container } = render(
-        <Exhibit
-          block={{
-            type: 'exhibit',
-            kind,
-            result_id: `res_${kind}`,
-            encoding: { x: 'x', y: 'y' },
-            caption: `Exhibit. ${kind}`,
-          }}
-          rows={SAMPLE_ROWS}
-        />
+        <QueryClientProvider client={qc}>
+          <Exhibit
+            block={{
+              type: 'exhibit',
+              kind,
+              result_id: `res_${kind}`,
+              encoding: { x: 'x', y: 'y' },
+              caption: `Exhibit. ${kind}`,
+            }}
+            rows={SAMPLE_ROWS}
+          />
+        </QueryClientProvider>
       );
       expect(container.querySelector('.exhibit-plot svg')).not.toBeNull();
     });
   }
 
   it('renders table exhibit', () => {
+    const qc = new QueryClient();
     const { container } = render(
-      <Exhibit
-        block={{
-          type: 'exhibit',
-          kind: 'table',
-          result_id: 'res_table',
-          encoding: { x: 'x', y: 'y' },
-          caption: 'Exhibit. Table',
-        }}
-        rows={SAMPLE_ROWS}
-      />
+      <QueryClientProvider client={qc}>
+        <Exhibit
+          block={{
+            type: 'exhibit',
+            kind: 'table',
+            result_id: 'res_table',
+            encoding: { x: 'x', y: 'y' },
+            caption: 'Exhibit. Table',
+          }}
+          rows={SAMPLE_ROWS}
+        />
+      </QueryClientProvider>
     );
     expect(container.querySelectorAll('tbody tr').length).toBe(3);
   });

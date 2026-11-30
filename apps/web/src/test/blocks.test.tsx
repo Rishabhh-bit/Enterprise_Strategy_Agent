@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type {
   AnswerBlock as AnswerBlockType,
   BriefBlock as BriefBlockType,
@@ -37,7 +38,12 @@ describe('Ledger block components', () => {
   });
 
   it('renders Exhibit fixture', () => {
-    const { container } = render(<Exhibit block={exhibitFixture as ExhibitBlockType} />);
+    const qc = new QueryClient();
+    const { container } = render(
+      <QueryClientProvider client={qc}>
+        <Exhibit block={exhibitFixture as ExhibitBlockType} />
+      </QueryClientProvider>
+    );
     expect(container).toMatchSnapshot();
   });
 
@@ -57,9 +63,12 @@ describe('Ledger block components', () => {
   });
 
   it('renders full message fixture in order', () => {
+    const qc = new QueryClient();
     const msg = fullMessageFixture as unknown as Message;
     const { container } = render(
-      <Turn question="What drove Q3 churn?" timestamp="10:14" message={msg} />
+      <QueryClientProvider client={qc}>
+        <Turn question="What drove Q3 churn?" timestamp="10:14" message={msg} />
+      </QueryClientProvider>
     );
     expect(container).toMatchSnapshot();
   });

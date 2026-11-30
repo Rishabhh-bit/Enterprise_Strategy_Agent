@@ -1,10 +1,19 @@
 import { useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { ExhibitBlock as ExhibitBlockType } from '../../../../../packages/schema/blocks.ts';
+import { apiFetch } from '../../lib/api.ts';
 import PlotChart, { exportPlotPng, serializePlotSvg } from './PlotChart.tsx';
 
 interface Props {
   block: ExhibitBlockType;
   rows?: Record<string, unknown>[];
+}
+
+interface ResultRowsResponse {
+  result_id: string;
+  sql: string;
+  row_count: number;
+  rows: Record<string, unknown>[];
 }
 
 function downloadBlob(content: string, mime: string, filename: string): void {
@@ -17,10 +26,21 @@ function downloadBlob(content: string, mime: string, filename: string): void {
   URL.revokeObjectURL(url);
 }
 
-const Exhibit = ({ block, rows = [] }: Props) => {
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const Exhibit = ({ block, rows: propRows }: Props) => {
   const [showData, setShowData] = useState(block.kind === 'table');
   const svgRef = useRef<SVGSVGElement | null>(null);
 
+  const shouldFetch = !propRows && UUID_RE.test(block.result_id);
+  const { data: fetched } = useQuery<ResultRowsResponse>({
+    queryKey: ['result-rows', block.result_id],
+    queryFn: () => apiFetch<ResultRowsResponse>(`/results/${block.result_id}/rows?limit=100&offset=0`),
+    enabled: shouldFetch,
+    retry: false,
+  });
+
+  const rows = propRows ?? fetched?.rows ?? [];
   const cols = rows.length > 0 ? Object.keys(rows[0]) : Object.values(block.encoding).map(String);
 
   const handleExportSvg = () => {
