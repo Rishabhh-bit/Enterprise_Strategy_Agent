@@ -6,6 +6,7 @@
 | T0.2 | 2026-11-30 | Converted all `.jsx` files to `.tsx`, added `tsconfig.json` with `strict: true`, added `typecheck` script. | `npx tsc --noEmit` and `npm run lint` exited 0. |
 | T0.3 | 2026-11-30 | Fixed chart `dataKey` (`churn` -> `value`) & removed unconditional `%` Y-axis formatter, aligned `data-analyst` pill class, added `Research` pill, fixed `Upload.tsx` import order, deduplicated scroll-to-bottom, replaced Google Fonts CDN with `@fontsource` packages. | `npx tsc --noEmit`, `npm run build` exited 0; `grep -r "fonts.googleapis" dist/ src/` returned no matches. |
 | T0.4 | 2026-11-30 | Removed all dead controls listed in defect 8 (see checklist below). | `npx tsc --noEmit`, `npm run lint`, `npm run build` exited 0; `grep -r "alert(" apps/web/src/` returned no matches. |
+| T0.5 | 2026-11-30 | Added `vitest`, `playwright.config.ts`, `apps/api/pyproject.toml` (`ruff`, `mypy --strict`, `pytest`), `.pre-commit-config.yaml`, and `.github/workflows/ci.yml`. | Web (`npm run lint`, `npm run typecheck`, `npm test`, `npm run build`) and API (`ruff check`, `mypy --strict esa`, `pytest -q`) all exited 0. |
 
 ## T0.4 Removed Dead Controls Checklist
 
