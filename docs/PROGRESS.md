@@ -11,6 +11,7 @@
 | T1.2 | 2026-11-30 | Created FastAPI app (`esa/main.py`, `/healthz`), `pydantic-settings` config (`esa/config.py`), SQLAlchemy models & DB helpers (`esa/models.py`, `esa/db.py`), Alembic setup, and `0001_initial_rls` migration with RLS on tenant tables. | `make migrate` exited 0; `ruff check`, `mypy --strict esa`, and `pytest -q` (3 passed, including `test_rls_tenant_isolation`) all passed. |
 | T1.3 | 2026-11-30 | Implemented `DevPasswordProvider` (argon2), `OIDCProvider` stub, JWT access (15m) + rotating refresh (7d) in `httpOnly+Secure+SameSite=Lax` cookies, `/auth/login`, `/auth/logout`, `/me`, `require_role`, and SHA-256 hash-chained `audit_log`. | `ruff check`, `mypy --strict esa`, and `pytest -q` (5 passed: signup/login/failure, cookie flags, 403 role denial, token expiry + rotation) all passed. |
 | T1.4 | 2026-11-30 | Implemented `/threads`, `/threads/{id}`, `/threads/{id}/messages`, `/runs/{id}/events` (SSE stub emitting `plan`, `step_*`, `answer`/`caveats`/`trace` blocks, `done`), and `DELETE /runs/{id}` cancellation. | `ruff check`, `mypy --strict esa`, and `pytest -q` (6 passed, including SSE event order and run cancellation tests) all passed. |
+| T1.5 | 2026-11-30 | Replaced `localStorage` identity with `/me` via TanStack Query (`useSession`, `useLogin`, `useLogout`), added Vite API proxy, route guards, plain sign-in form, and sign-out. | `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`, and Playwright `e2e/auth.spec.ts` (1 passed) all exited 0. |
 
 ## T0.4 Removed Dead Controls Checklist
 

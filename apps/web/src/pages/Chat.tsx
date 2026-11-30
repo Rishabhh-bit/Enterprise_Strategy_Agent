@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Send, Sparkles } from 'lucide-react';
 import MessageList from '../components/chat/MessageList.tsx';
+import { useSession } from '../lib/auth.ts';
 import './Chat.css';
 
 const SUGGESTIONS = [
@@ -40,7 +41,7 @@ export const generatedReports: Report[] = [];
 
 const Chat = () => {
   const location = useLocation();
-  const user = JSON.parse(localStorage.getItem('esa_user') || '{}');
+  const { data: user } = useSession();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -139,7 +140,7 @@ const Chat = () => {
         <div className="chat-empty-state">
           <div className="empty-greeting">
             <div className="greeting-icon"><Sparkles size={28} /></div>
-            <h2>Hello, {user.name || 'there'} 👋</h2>
+            <h2>{user?.email || 'Workspace'}</h2>
             <p>Ask ESA anything about your business data, market research, or strategic direction. Try one of these to get started:</p>
           </div>
           <div className="suggestion-grid">
