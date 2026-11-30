@@ -100,6 +100,8 @@ class StubLLMClient:
             return self._exhibit_choice(user_prompt)
         if schema_name == "GroundedNarrative":
             return self._narrative(user_prompt)
+        if schema_name == "StrategyDraft":
+            return self._strategy_draft(user_prompt)
         return {}
 
     def _route(self, prompt: str) -> dict[str, Any]:
@@ -301,6 +303,42 @@ class StubLLMClient:
                 "cites": ["c1"],
             }
         return {"text": "Analysis complete [c1].", "cites": ["c1"]}
+
+    def _strategy_draft(self, prompt: str) -> dict[str, Any]:
+        ph_match = re.search(r"PLACEHOLDERS:\s*(\[.*?\])", prompt)
+        placeholders: list[str] = json.loads(ph_match.group(1)) if ph_match else []
+        cite_match = re.search(r"ALLOWED_CITES:\s*(\[.*?\])", prompt)
+        cites: list[str] = json.loads(cite_match.group(1)) if cite_match else []
+        first_ph = f"{{{{{placeholders[0]}}}}}" if placeholders else "the observed baseline"
+        first_cite = cites[0] if cites else "c1"
+        return {
+            "answer_text": (
+                f"Based on {first_ph} [{first_cite}], prioritize targeted retention outreach."
+            ),
+            "cites": [first_cite] if cites else [],
+            "decision": "Select Q4 retention intervention.",
+            "options": [
+                {
+                    "name": "Proactive CSM outreach",
+                    "effect": "-0.8pp churn",
+                    "cost": "$45,000",
+                    "time_to_impact": "30 days",
+                },
+                {
+                    "name": "Usage-gated renewal discount",
+                    "effect": "-1.1pp churn",
+                    "cost": "$120,000",
+                    "time_to_impact": "60 days",
+                },
+            ],
+            "recommendation": "Proactive CSM outreach",
+            "reasoning": [
+                f"Targets accounts driving {first_ph} without discounting ACV."
+            ],
+            "risks": ["CSM bandwidth requires weekly prioritization."],
+            "flips_if": ["Segment churn exceeds threshold in next monthly review."],
+            "next_30_days": ["Assign at-risk accounts to senior CSMs within one week."],
+        }
 
 
 def get_llm_client() -> LLMClient:
