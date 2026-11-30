@@ -150,10 +150,12 @@ class StubLLMClient:
         q_match = re.search(r"QUESTION:\s*(.+)", prompt)
         q = (q_match.group(1) if q_match else prompt).strip()
         ql = q.lower()
+        hist_match = re.search(r"HISTORY:\s*(.*?)\nQUESTION:", prompt, re.DOTALL)
+        hist = (hist_match.group(1) if hist_match else "").lower()
 
         # Golden-eval & SaaS demo SQL patterns against real DuckDB tables
         if "sales_saas" in tables or "accounts" in tables:
-            sql, scalars = self._saas_sql(ql, tables)
+            sql, scalars = self._saas_sql(ql, tables, hist)
             return {
                 "steps": [
                     {
@@ -178,7 +180,22 @@ class StubLLMClient:
             ]
         }
 
-    def _saas_sql(self, ql: str, tables: list[str]) -> tuple[str, list[dict[str, str]]]:
+    def _saas_sql(
+        self, ql: str, tables: list[str], hist: str = ""
+    ) -> tuple[str, list[dict[str, str]]]:
+        if "mid-market" in ql and ("drill" in ql or "churn" in hist):
+            return (
+                "SELECT a.segment, ROUND(100.0 * COUNT(DISTINCT c.account_id) / "
+                "COUNT(DISTINCT a.account_id), 2) AS churn_pct, "
+                "COUNT(DISTINCT c.account_id) AS churned_accounts "
+                "FROM accounts a LEFT JOIN churn_events c "
+                "ON a.account_id = c.account_id AND c.quarter = 'Q3 2026' "
+                "WHERE a.segment = 'Mid-Market' GROUP BY a.segment",
+                [
+                    {"name": "mid_market_churn_pct", "expr": "MAX(churn_pct)"},
+                    {"name": "mid_market_churned", "expr": "MAX(churned_accounts)"},
+                ],
+            )
         if "churn" in ql and "q3" in ql and "segment" in ql:
             return (
                 "SELECT a.segment, ROUND(100.0 * COUNT(DISTINCT c.account_id) / "

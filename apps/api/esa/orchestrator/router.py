@@ -38,15 +38,17 @@ class RouterDecision(BaseModel):
 async def route_question(
     question: str,
     llm: LLMClient | None = None,
+    history: str = "",
 ) -> tuple[RouterDecision, int, int]:
     client = llm or get_llm_client()
     settings = get_settings()
     system_prompt = PROMPT_PATH.read_text(encoding="utf-8")
+    prompt = f"HISTORY:\n{history}\n\nQUESTION: {question}" if history else question
 
     decision, tin, tout = await client.complete_json(
         model=settings.esa_model_router,
         system_prompt=system_prompt,
-        user_prompt=question,
+        user_prompt=prompt,
         schema=RouterDecision,
     )
 

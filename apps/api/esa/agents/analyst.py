@@ -59,6 +59,7 @@ class AnalystAgent:
     async def run(self, ctx: RunContext, inputs: dict[str, Any]) -> AgentOutput:
         settings = get_settings()
         question = str(inputs.get("question", ""))
+        history = str(inputs.get("history", ""))
         schemas: dict[str, list[dict[str, Any]]] = inputs.get("schemas", {})
         s3_keys: dict[str, str] = inputs.get("s3_parquet_keys", {})
         local_tables: dict[str, Path] | None = ctx.local_tables
@@ -69,7 +70,8 @@ class AnalystAgent:
             col_desc = ", ".join(f"{c['column_name']} ({c['dtype']})" for c in cols)
             schema_lines.append(f"TABLE {tbl_name}: {col_desc}")
 
-        user_prompt = "\n".join(schema_lines) + f"\nQUESTION: {question}"
+        history_prefix = f"HISTORY:\n{history}\n" if history else ""
+        user_prompt = "\n".join(schema_lines) + f"\n{history_prefix}QUESTION: {question}"
         plan, tin, tout = await self._llm.complete_json(
             model=settings.esa_model_analyst,
             system_prompt=system_prompt,

@@ -29,6 +29,7 @@ from esa.grounding import ground_with_retry
 from esa.llm import get_llm_client
 from esa.models import File, Message, Result, Run, RunStep, TableProfile
 from esa.orchestrator.graphs import build_graph
+from esa.orchestrator.memory import build_thread_history_summary
 from esa.orchestrator.router import route_question
 
 
@@ -66,6 +67,7 @@ async def execute_analysis_run(
     scoped_ids = {str(fid) for fid in scope.get("file_ids", [])}
 
     with SessionLocal() as db:
+        history_summary = build_thread_history_summary(db, tenant_id, thread_id)
         set_tenant_context(db, tenant_id)
         files = db.scalars(
             select(File).where(File.tenant_id == tenant_id, File.status == "ready")
@@ -91,7 +93,7 @@ async def execute_analysis_run(
 
     # 1. Router
     t_r0 = time.perf_counter()
-    decision, r_in, r_out = await route_question(question, llm=llm)
+    decision, r_in, r_out = await route_question(question, llm=llm, history=history_summary)
     r_ms = int((time.perf_counter() - t_r0) * 1000)
 
     intent_types: set[str] = {str(i.type) for i in decision.intents}
@@ -169,6 +171,7 @@ async def execute_analysis_run(
                     ctx,
                     {
                         "question": question,
+                        "history": history_summary,
                         "schemas": schemas,
                         "s3_parquet_keys": s3_parquet_keys,
                     },

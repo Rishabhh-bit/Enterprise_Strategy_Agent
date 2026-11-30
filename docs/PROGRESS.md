@@ -37,6 +37,7 @@
 | T5.2 | 2026-11-30 | Implemented `StrategyAgent` (`esa/agents/strategy.py`, `prompts/strategy_v1.md`) with `StrategyDraft` validation (2-4 options, non-empty risks/flips_if, recommendation matching option) and full R1 grounding. | `ruff check`, `mypy --strict esa`, and `pytest -q` (48 passed) all passed. |
 | T5.3 | 2026-11-30 | Implemented concurrent DAG executor (`esa/orchestrator/dag.py`) running independent nodes via `asyncio.gather` with cancellation and per-node retry/timeout. | `ruff check`, `mypy --strict esa`, and `pytest -q` (49 passed, timing test proves Search + Research run concurrently) all passed. |
 | T5.4 | 2026-11-30 | Added `exports` table (`0004_exports`), `esa/export.py` (HTML->PDF via headless Chromium + `python-pptx` with embedded chart PNG/SVG and numbered source list), and `/briefs/{id}/export`, `/exports/{id}`, `/briefs`. | `make migrate`, `ruff check`, `mypy --strict esa`, and `pytest -q` (50 passed, PDF + PPTX open and map footnotes to source list) all passed. |
+| T5.5 | 2026-11-30 | Implemented session memory (`orchestrator/memory.py`) summarizing last N turns for router & analyst context, plus `evals/golden/multiturn.yaml` and `tests/test_multiturn.py`. | `ruff check`, `mypy --strict esa`, and `pytest -q` (51 passed, including multi-turn "drill into Mid-Market" follow-up) all passed. |
 
 ## T0.4 Removed Dead Controls Checklist
 
