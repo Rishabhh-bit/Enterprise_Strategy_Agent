@@ -37,7 +37,8 @@ const Topbar = () => {
         {location.pathname === '/chat' && (
           <div className="agent-pills">
             <span className="agent-pill search">Search</span>
-            <span className="agent-pill data">Data Analyst</span>
+            <span className="agent-pill data-analyst">Data Analyst</span>
+            <span className="agent-pill research">Research</span>
             <span className="agent-pill strategy">Strategy</span>
           </div>
         )}

@@ -153,7 +153,7 @@ const MessageRenderer = ({ message }: MessageRendererProps) => {
                     <BarChart data={message.chartData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#2A324B" vertical={false} />
                       <XAxis dataKey="month" stroke="#94A3B8" fontSize={11} tickLine={false} axisLine={false} />
-                      <YAxis stroke="#94A3B8" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v: number) => `${v}%`} />
+                      <YAxis stroke="#94A3B8" fontSize={11} tickLine={false} axisLine={false} />
                       <Tooltip 
                         contentStyle={{ backgroundColor: '#1E2436', borderColor: '#374151', borderRadius: '8px', color: '#F1F5F9' }}
                         itemStyle={{ color: '#F1F5F9' }}

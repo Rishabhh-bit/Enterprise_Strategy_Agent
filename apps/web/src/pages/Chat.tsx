@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Send, Paperclip, Mic, Sparkles } from 'lucide-react';
 import MessageList from '../components/chat/MessageList.tsx';
@@ -44,17 +44,12 @@ const Chat = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
 
   // Reset chat when "New Chat" button is pressed (it passes a fresh reset key)
   useEffect(() => {
     setMessages([]);
     setInputText('');
   }, [location.state?.reset]);
-
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
 
   const sendMessage = (text?: string) => {
     const query = text || inputText;
@@ -169,7 +164,6 @@ const Chat = () => {
               <span className="thinking-label">ESA is analyzing your query…</span>
             </div>
           )}
-          <div ref={bottomRef} />
         </div>
       )}
 
