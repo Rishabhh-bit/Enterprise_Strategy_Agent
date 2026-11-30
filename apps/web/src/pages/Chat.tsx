@@ -1,138 +1,40 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Send, Sparkles } from 'lucide-react';
-import MessageList from '../components/chat/MessageList.tsx';
-import Turn from '../components/blocks/Turn.tsx';
+import type { Block, Citation, Message } from '../../../../packages/schema/blocks.ts';
+import Composer from '../components/Composer.tsx';
+import Turn, { Question } from '../components/blocks/Turn.tsx';
 import fullMessageFixture from '../fixtures/full-message.json';
-import type { Message as SchemaMessage } from '../../../../packages/schema/blocks.ts';
-import { useSession } from '../lib/auth.ts';
-import './Chat.css';
+import {
+  buildAssistantMessage,
+  cancelRun,
+  createThread,
+  postMessage,
+  subscribeRunEvents,
+  type StreamStep,
+} from '../lib/runs.ts';
 
-const SUGGESTIONS = [
-  "Analyze our Q3 churn data and recommend a retention strategy",
-  "Compare our pricing vs top 3 competitors in the EMEA market",
-  "Identify the top 5 at-risk enterprise accounts this quarter",
-  "Summarize our product adoption KPIs and flag weak segments",
-];
-
-interface Report {
-  id: number;
-  title: string;
-  description: string;
-  agents: string[];
-  date: string;
-  size: string;
+interface TurnItem {
+  id: string;
+  question: string;
+  timestamp: string;
+  message: Message;
 }
-
-interface ChatMessage {
-  id: number;
-  role: string;
-  content?: string;
-  type?: string;
-  agentsUsed?: string[];
-  workflow?: { step: string; status: string }[];
-  insight?: string;
-  kpis?: { label: string; value: string; trend: string; trendValue: string }[];
-  chartData?: { month: string; value: number }[];
-  tableData?: { headers: string[]; rows: string[][] };
-  recommendations?: { title: string; description: string; tag?: string }[];
-  reportTitle?: string;
-}
-
-// Store generated reports globally (simulate shared state without Redux)
-export const generatedReports: Report[] = [];
 
 const Chat = () => {
   const location = useLocation();
-  const { data: user } = useSession();
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [inputText, setInputText] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [threadId, setThreadId] = useState<string | null>(null);
+  const [turns, setTurns] = useState<TurnItem[]>([]);
+  const [activeQuestion, setActiveQuestion] = useState<string | null>(null);
+  const [activeRunId, setActiveRunId] = useState<string | null>(null);
+  const [steps, setSteps] = useState<StreamStep[]>([]);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const unsubRef = useRef<(() => void) | null>(null);
 
-  // Reset chat when "New Chat" button is pressed (it passes a fresh reset key)
   useEffect(() => {
-    setMessages([]);
-    setInputText('');
-  }, [location.state?.reset]);
-
-  const sendMessage = (text?: string) => {
-    const query = text || inputText;
-    if (!query.trim() || isLoading) return;
-    setInputText('');
-
-    const userMsg: ChatMessage = { id: Date.now(), role: 'user', content: query };
-    setMessages(prev => [...prev, userMsg]);
-    setIsLoading(true);
-
-    // Simulate AI response
-    setTimeout(() => {
-      const responseMsg: ChatMessage = {
-        id: Date.now() + 1,
-        role: 'system',
-        type: 'complex',
-        agentsUsed: ['Search', 'Data Analyst', 'Strategy'],
-        workflow: [
-          { step: 'Retrieving relevant data', status: 'done' },
-          { step: 'Running analysis', status: 'done' },
-          { step: 'Generating strategic recommendations', status: 'done' },
-        ],
-        insight: `Based on an analysis of your query — "${query}" — here are the key findings and strategic recommendations from your enterprise data.`,
-        kpis: [
-          { label: 'Accounts Analyzed', value: '1,240', trend: 'up', trendValue: '+8%' },
-          { label: 'Avg Engagement Score', value: '74%', trend: 'up', trendValue: '+3%' },
-          { label: 'Risk Index', value: '2.1', trend: 'down', trendValue: '-0.4' },
-        ],
-        chartData: [
-          { month: 'Jan', value: 2.8 },
-          { month: 'Feb', value: 3.1 },
-          { month: 'Mar', value: 2.5 },
-          { month: 'Apr', value: 3.9 },
-          { month: 'May', value: 4.2 },
-        ],
-        tableData: {
-          headers: ['Segment', 'Score', 'Status'],
-          rows: [
-            ['Enterprise', '82%', 'Healthy'],
-            ['Mid-Market', '67%', 'At Risk'],
-            ['SMB', '54%', 'Critical'],
-          ],
-        },
-        recommendations: [
-          {
-            title: 'Address Mid-Market Drop-off',
-            description: 'Deploy targeted outreach to mid-market accounts showing usage decline. Assign CSM calls within 7 days.',
-            tag: 'Ops',
-          },
-          {
-            title: 'SMB Onboarding Revamp',
-            description: 'Introduce a guided onboarding flow with automated nudges for SMB tier to improve 30-day activation.',
-            tag: 'Product',
-          },
-        ],
-        reportTitle: query.length > 50 ? query.substring(0, 50) + '...' : query,
-      };
-
-      // Save to global reports list
-      generatedReports.unshift({
-        id: Date.now(),
-        title: responseMsg.reportTitle || query,
-        description: `Analysis generated for: ${query}`,
-        agents: responseMsg.agentsUsed || [],
-        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-        size: '1.2 MB PDF',
-      });
-
-      setMessages(prev => [...prev, responseMsg]);
-      setIsLoading(false);
-    }, 2000);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      sendMessage();
-    }
-  };
+    return () => {
+      unsubRef.current?.();
+    };
+  }, []);
 
   const isFixture = new URLSearchParams(location.search).get('fixture') === '1';
   if (isFixture) {
@@ -140,81 +42,127 @@ const Chat = () => {
       <Turn
         question="What drove Q3 churn?"
         timestamp="10:14"
-        message={fullMessageFixture as unknown as SchemaMessage}
+        message={fullMessageFixture as unknown as Message}
       />
     );
   }
 
-  const isEmpty = messages.length === 0;
+  const handleSend = async (text: string) => {
+    setErrorMsg(null);
+    setActiveQuestion(text);
+    setSteps([]);
+
+    try {
+      let tid = threadId;
+      if (!tid) {
+        const created = await createThread(text.slice(0, 60));
+        tid = created.id;
+        setThreadId(tid);
+      }
+
+      const { run_id } = await postMessage(tid, text);
+      setActiveRunId(run_id);
+
+      const streamedBlocks: Block[] = [];
+      const streamedCitations: Record<string, Citation> = {};
+
+      unsubRef.current?.();
+      unsubRef.current = subscribeRunEvents(run_id, {
+        onStepStart: (agent, label) => {
+          setSteps((prev) => [...prev, { agent, label, status: 'running' }]);
+        },
+        onStepDone: (agent, ms, detail) => {
+          setSteps((prev) => {
+            const next = [...prev];
+            let idx = -1;
+            for (let i = next.length - 1; i >= 0; i--) {
+              if (next[i].agent === agent && next[i].status === 'running') {
+                idx = i;
+                break;
+              }
+            }
+            if (idx >= 0) {
+              next[idx] = { ...next[idx], status: 'done', ms, detail };
+            } else {
+              next.push({ agent, label: detail, status: 'done', ms, detail });
+            }
+            return next;
+          });
+        },
+        onEvidence: (citation) => {
+          streamedCitations[citation.id] = citation;
+        },
+        onBlock: (block) => {
+          streamedBlocks.push(block);
+        },
+        onDone: (messageId) => {
+          const msg = buildAssistantMessage(messageId, tid, streamedBlocks, streamedCitations);
+          const ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          setTurns((prev) => [
+            ...prev,
+            { id: messageId, question: text, timestamp: ts, message: msg },
+          ]);
+          setActiveRunId(null);
+          setActiveQuestion(null);
+          setSteps([]);
+        },
+        onError: (message) => {
+          setErrorMsg(message);
+          setActiveRunId(null);
+        },
+      });
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Request failed.');
+      setActiveRunId(null);
+    }
+  };
+
+  const handleCancel = async () => {
+    if (!activeRunId) return;
+    unsubRef.current?.();
+    await cancelRun(activeRunId);
+    setActiveRunId(null);
+    setErrorMsg('Run cancelled.');
+  };
 
   return (
-    <div className="chat-page">
-      {/* Empty state with greeting + suggestions */}
-      {isEmpty && !isLoading && (
-        <div className="chat-empty-state">
-          <div className="empty-greeting">
-            <div className="greeting-icon"><Sparkles size={28} /></div>
-            <h2>{user?.email || 'Workspace'}</h2>
-            <p>Ask ESA anything about your business data, market research, or strategic direction. Try one of these to get started:</p>
-          </div>
-          <div className="suggestion-grid">
-            {SUGGESTIONS.map((s, i) => (
-              <button key={i} className="suggestion-card" onClick={() => sendMessage(s)}>
-                {s}
-              </button>
-            ))}
-          </div>
-        </div>
+    <div className="ledger-thread">
+      {turns.length === 0 && !activeQuestion && (
+        <section style={{ paddingBottom: 'var(--s5)', borderBottom: '1px solid var(--rule)' }}>
+          <h1 style={{ fontSize: '20px', fontWeight: 600, marginBottom: 'var(--s2)' }}>Set up</h1>
+          <ol style={{ paddingLeft: 'var(--s5)', display: 'flex', flexDirection: 'column', gap: 'var(--s1)' }}>
+            <li>Add a source</li>
+            <li>Wait for indexing</li>
+            <li>Ask a question</li>
+          </ol>
+        </section>
       )}
 
-      {/* Messages */}
-      {!isEmpty && (
-        <div className="chat-messages-container">
-          <MessageList messages={messages} />
-          {isLoading && (
-            <div className="ai-thinking">
-              <div className="thinking-dots">
-                <span /><span /><span />
-              </div>
-              <span className="thinking-label">ESA is analyzing your query…</span>
+      {turns.map((t) => (
+        <Turn key={t.id} question={t.question} timestamp={t.timestamp} message={t.message} />
+      ))}
+
+      {activeQuestion && (
+        <div className="stream-trace" aria-live="polite">
+          <Question text={activeQuestion} />
+          {steps.map((step, i) => (
+            <div key={i} className="stream-trace-line">
+              <span>{step.agent}</span>
+              <span>{step.detail ?? step.label}</span>
+              <span className="stream-trace-ms">
+                {step.ms !== undefined ? `${step.ms} ms` : 'running'}
+              </span>
             </div>
-          )}
+          ))}
+          {errorMsg && <p className="muted">{errorMsg}</p>}
         </div>
       )}
 
-      {/* Loading state when empty still */}
-      {isEmpty && isLoading && (
-        <div className="chat-messages-container">
-          <div className="ai-thinking">
-            <div className="thinking-dots"><span /><span /><span /></div>
-            <span className="thinking-label">ESA is analyzing your query…</span>
-          </div>
-        </div>
-      )}
-
-      {/* Input */}
-      <div className="chat-input-container">
-        <div className="chat-input-wrapper">
-          <textarea
-            className="chat-textarea"
-            placeholder="Ask ESA a question, request an analysis, or summarize a document..."
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            onKeyDown={handleKeyDown}
-            rows={1}
-          />
-          <button
-            className="send-btn"
-            onClick={() => sendMessage()}
-            disabled={!inputText.trim() || isLoading}
-          >
-            <Send size={16} />
-          </button>
-        </div>
-        <div className="input-hint">
-          ESA uses multi-agent intelligence. Responses may take a moment for complex analysis.
-        </div>
-      </div>
+      <Composer
+        isRunning={activeRunId !== null}
+        onSend={handleSend}
+        onCancel={handleCancel}
+      />
     </div>
   );
 };
