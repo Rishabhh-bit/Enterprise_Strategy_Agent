@@ -118,11 +118,12 @@ def decode_token(token: str, expected_type: str) -> dict[str, Any]:
 
 
 def set_auth_cookies(response: Response, access_token: str, refresh_token: str) -> None:
+    secure = get_settings().esa_cookie_secure
     response.set_cookie(
         key=ACCESS_COOKIE,
         value=access_token,
         httponly=True,
-        secure=True,
+        secure=secure,
         samesite="lax",
         max_age=int(ACCESS_TTL.total_seconds()),
         path="/",
@@ -131,7 +132,7 @@ def set_auth_cookies(response: Response, access_token: str, refresh_token: str) 
         key=REFRESH_COOKIE,
         value=refresh_token,
         httponly=True,
-        secure=True,
+        secure=secure,
         samesite="lax",
         max_age=int(REFRESH_TTL.total_seconds()),
         path="/",
@@ -139,8 +140,13 @@ def set_auth_cookies(response: Response, access_token: str, refresh_token: str) 
 
 
 def clear_auth_cookies(response: Response) -> None:
-    response.delete_cookie(key=ACCESS_COOKIE, path="/", httponly=True, secure=True, samesite="lax")
-    response.delete_cookie(key=REFRESH_COOKIE, path="/", httponly=True, secure=True, samesite="lax")
+    secure = get_settings().esa_cookie_secure
+    response.delete_cookie(
+        key=ACCESS_COOKIE, path="/", httponly=True, secure=secure, samesite="lax"
+    )
+    response.delete_cookie(
+        key=REFRESH_COOKIE, path="/", httponly=True, secure=secure, samesite="lax"
+    )
 
 
 def append_audit_log(
