@@ -26,7 +26,8 @@ Honest status per task (`Done` / `Partial` / `Not started`). A task is `Done` on
 | Task | Status | Notes |
 |---|---|---|
 | P2.1 True file metadata | Done | [docs/proof/P2.1.md](proof/P2.1.md) (`row_count`, `col_count`, `page_count`, `sha256`, `version`, `source_kind`; 1M-row CSV test passed) |
-| P2.2–P2.8 | Not started | — |
+| P2.2 Dedupe and versions | Done | [docs/proof/P2.2.md](proof/P2.2.md) (`datasets` table + RLS, 4x dup -> 1 dataset, `data.csv` x2 -> `data` & `data_2` both queryable) |
+| P2.3–P2.8 | Not started | — |
 
 ## Phase 3: Durable Runs
 | Task | Status | Notes |

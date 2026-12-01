@@ -14,7 +14,7 @@ from esa.config import get_settings
 from esa.db import SessionLocal, get_db, set_tenant_context
 from esa.ingest.documents import ingest_document_file
 from esa.ingest.tabular import ingest_tabular_file
-from esa.models import Chunk, File, TableProfile
+from esa.models import Chunk, Dataset, File, TableProfile
 from esa.storage import NoOpVirusScanner, create_presigned_post, delete_object, get_s3_client
 
 router = APIRouter(tags=["files"])
@@ -204,6 +204,44 @@ def complete_upload(
         source_kind=f.source_kind,
         created_at=f.created_at,
     )
+
+
+@router.get("/datasets")
+def list_datasets(
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[dict[str, Any]]:
+    set_tenant_context(db, user.tenant_id)
+    datasets = db.scalars(
+        select(Dataset)
+        .where(Dataset.tenant_id == user.tenant_id)
+        .order_by(desc(Dataset.updated_at))
+    ).all()
+    files_by_id = {
+        f.id: f
+        for f in db.scalars(select(File).where(File.tenant_id == user.tenant_id)).all()
+    }
+    out: list[dict[str, Any]] = []
+    for ds in datasets:
+        f = files_by_id.get(ds.current_file_id) if ds.current_file_id else None
+        out.append(
+            {
+                "id": str(ds.id),
+                "alias": ds.alias,
+                "display_name": ds.display_name,
+                "current_file_id": str(ds.current_file_id) if ds.current_file_id else None,
+                "row_count": f.row_count if f else None,
+                "col_count": f.col_count if f else None,
+                "page_count": f.page_count if f else None,
+                "bytes": f.bytes if f else 0,
+                "status": f.status if f else "missing",
+                "error": f.error if f else None,
+                "version": f.version if f else 1,
+                "source_kind": f.source_kind if f else "tabular",
+                "updated_at": (f.created_at if f else ds.updated_at).isoformat(),
+            }
+        )
+    return out
 
 
 @router.get("/files", response_model=list[FileSummary])

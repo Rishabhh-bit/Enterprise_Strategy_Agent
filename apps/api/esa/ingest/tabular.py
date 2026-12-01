@@ -14,6 +14,7 @@ import pyarrow.parquet as pq
 from sqlalchemy import delete, select
 
 from esa.config import get_settings
+from esa.datasets import register_dataset_for_file
 from esa.db import SessionLocal, set_tenant_context
 from esa.models import File, TableProfile
 from esa.storage import get_s3_client
@@ -238,6 +239,10 @@ def ingest_tabular_file(file_id: uuid.UUID, tenant_id: uuid.UUID) -> None:
             f.source_kind = "tabular"
             f.status = "ready"
             f.error = None
+            reg = register_dataset_for_file(db, tenant_id, f)
+            if reg.get("duplicate"):
+                f.status = "duplicate"
+                f.error = str(reg["message"])
             db.commit()
     except Exception as exc:
         with SessionLocal() as db:

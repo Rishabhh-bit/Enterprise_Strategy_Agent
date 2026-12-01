@@ -11,6 +11,7 @@ from pypdf import PdfReader
 from sqlalchemy import delete, select
 
 from esa.config import get_settings
+from esa.datasets import register_dataset_for_file
 from esa.db import SessionLocal, set_tenant_context
 from esa.embeddings import get_embedding_provider
 from esa.models import Chunk, File
@@ -160,6 +161,10 @@ def ingest_document_file(
             f.source_kind = "document"
             f.status = "ready"
             f.error = None
+            reg = register_dataset_for_file(db, tenant_id, f)
+            if reg.get("duplicate"):
+                f.status = "duplicate"
+                f.error = str(reg["message"])
             db.commit()
     except Exception as exc:
         with SessionLocal() as db:
