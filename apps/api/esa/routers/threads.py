@@ -1,24 +1,24 @@
+import asyncio
 import json
 import uuid
 from collections.abc import AsyncGenerator
 from datetime import datetime
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
 from esa.auth import CurrentUser, get_current_user
+from esa.config import get_settings
 from esa.db import SessionLocal, get_db, set_tenant_context
 from esa.limits import check_run_limits
-from esa.models import Dataset, File, Message, Run, Thread
-from esa.orchestrator.executor import execute_analysis_run
+from esa.models import Dataset, File, Message, Run, RunEvent, Thread
+from esa.runs import TERMINAL_EVENTS, run_durable_execution
 
 router = APIRouter(tags=["threads"])
-
-_cancelled_runs: set[uuid.UUID] = set()
 
 
 class ThreadCreate(BaseModel):
@@ -47,6 +47,7 @@ class MessageOut(BaseModel):
 
 class ThreadDetailOut(ThreadOut):
     messages: list[MessageOut]
+    active_run_id: str | None = None
 
 
 class MessageScope(BaseModel):
@@ -62,8 +63,9 @@ class RunCreatedOut(BaseModel):
     run_id: str
 
 
-def _format_sse(event: str, data: dict[str, Any]) -> str:
-    return f"event: {event}\ndata: {json.dumps(data)}\n\n"
+def _format_sse(event: str, data: dict[str, Any], seq: int | None = None) -> str:
+    prefix = f"id: {seq}\n" if seq is not None else ""
+    return f"{prefix}event: {event}\ndata: {json.dumps(data)}\n\n"
 
 
 @router.get("/threads", response_model=list[ThreadOut])
@@ -161,18 +163,28 @@ def get_thread(
     db: Annotated[Session, Depends(get_db)],
 ) -> ThreadDetailOut:
     set_tenant_context(db, user.tenant_id)
-    check_run_limits(db, user.tenant_id)
     thread = db.scalars(select(Thread).where(Thread.id == thread_id)).first()
     if thread is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Thread not found")
     msgs = db.scalars(
         select(Message).where(Message.thread_id == thread_id).order_by(Message.created_at)
     ).all()
+    active_run = db.scalars(
+        select(Run)
+        .join(Message, Run.message_id == Message.id)
+        .where(
+            Message.thread_id == thread_id,
+            Run.status.in_(("queued", "pending", "running")),
+        )
+        .order_by(desc(Run.created_at))
+        .limit(1)
+    ).first()
     return ThreadDetailOut(
         id=str(thread.id),
         title=thread.title,
         created_at=thread.created_at,
         updated_at=thread.updated_at,
+        active_run_id=str(active_run.id) if active_run is not None else None,
         messages=[
             MessageOut(
                 id=str(m.id),
@@ -195,7 +207,6 @@ def update_thread(
     db: Annotated[Session, Depends(get_db)],
 ) -> ThreadOut:
     set_tenant_context(db, user.tenant_id)
-    check_run_limits(db, user.tenant_id)
     thread = db.scalars(select(Thread).where(Thread.id == thread_id)).first()
     if thread is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Thread not found")
@@ -217,7 +228,6 @@ def delete_thread(
     db: Annotated[Session, Depends(get_db)],
 ) -> dict[str, bool]:
     set_tenant_context(db, user.tenant_id)
-    check_run_limits(db, user.tenant_id)
     thread = db.scalars(select(Thread).where(Thread.id == thread_id)).first()
     if thread is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Thread not found")
@@ -230,11 +240,12 @@ def delete_thread(
 def post_message(
     thread_id: uuid.UUID,
     body: MessageCreate,
+    background_tasks: BackgroundTasks,
     user: Annotated[CurrentUser, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
 ) -> RunCreatedOut:
     set_tenant_context(db, user.tenant_id)
-    check_run_limits(db, user.tenant_id)
+    check_run_limits(db, user.tenant_id, user_id=user.id)
     thread = db.scalars(select(Thread).where(Thread.id == thread_id)).first()
     if thread is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Thread not found")
@@ -253,62 +264,79 @@ def post_message(
     run = Run(
         id=uuid.uuid4(),
         tenant_id=user.tenant_id,
+        user_id=user.id,
         message_id=user_msg.id,
         route={"thread_id": str(thread.id), "scope": body.scope.model_dump() if body.scope else {}},
-        status="pending",
+        status="queued",
     )
     db.add(run)
     db.commit()
+
+    settings = get_settings()
+    if settings.esa_use_arq_runs:
+        from esa.worker import enqueue_run_job
+
+        background_tasks.add_task(
+            enqueue_run_job, run.id, user.tenant_id, user.id, user.email, user.role
+        )
+    else:
+        background_tasks.add_task(
+            run_durable_execution, run.id, user.tenant_id, user.id, user.email, user.role
+        )
     return RunCreatedOut(run_id=str(run.id))
 
 
 @router.get("/runs/{run_id}/events")
 async def stream_run_events(
     run_id: uuid.UUID,
+    request: Request,
     user: Annotated[CurrentUser, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
+    after_seq: int = 0,
 ) -> StreamingResponse:
     set_tenant_context(db, user.tenant_id)
     run = db.scalars(select(Run).where(Run.id == run_id)).first()
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Run not found")
 
-    thread_id_str = str(run.route.get("thread_id", ""))
-    thread_id = uuid.UUID(thread_id_str)
-    scope = dict(run.route.get("scope", {}))
+    last_id_hdr = request.headers.get("last-event-id")
+    start_seq = after_seq
+    if last_id_hdr and last_id_hdr.isdigit():
+        start_seq = max(start_seq, int(last_id_hdr))
     tenant_id = user.tenant_id
-    user_msg = db.scalars(select(Message).where(Message.id == run.message_id)).first()
-    question_text = (
-        str(user_msg.blocks[0].get("text", ""))
-        if user_msg and user_msg.blocks
-        else ""
-    )
-    async def event_stream() -> AsyncGenerator[str, None]:
-        def is_cancelled() -> bool:
-            if run_id in _cancelled_runs:
-                return True
-            with SessionLocal() as check_db:
-                set_tenant_context(check_db, tenant_id)
-                r = check_db.scalars(select(Run).where(Run.id == run_id)).first()
-                return r is not None and r.status == "cancelled"
 
-        async for ev_name, ev_data in execute_analysis_run(
-            run_id=run_id,
-            thread_id=thread_id,
-            tenant_id=tenant_id,
-            user_id=user.id,
-            user_email=user.email,
-            user_role=user.role,
-            question=question_text,
-            scope=scope,
-            is_cancelled=is_cancelled,
-        ):
-            yield _format_sse(ev_name, ev_data)
+    async def event_stream() -> AsyncGenerator[str, None]:
+        cursor = start_seq
+        while True:
+            if await request.is_disconnected():
+                break
+            with SessionLocal() as poll_db:
+                set_tenant_context(poll_db, tenant_id)
+                events = poll_db.scalars(
+                    select(RunEvent)
+                    .where(RunEvent.run_id == run_id, RunEvent.seq > cursor)
+                    .order_by(RunEvent.seq)
+                ).all()
+                r = poll_db.scalars(select(Run).where(Run.id == run_id)).first()
+                run_status = r.status if r is not None else "error"
+
+            saw_terminal = False
+            for ev in events:
+                cursor = ev.seq
+                yield _format_sse(ev.event, ev.data, seq=ev.seq)
+                if ev.event in TERMINAL_EVENTS:
+                    saw_terminal = True
+            if saw_terminal:
+                break
+            if not events and run_status in ("done", "completed", "error", "cancelled"):
+                break
+            await asyncio.sleep(0.1)
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")
 
 
 @router.delete("/runs/{run_id}")
+@router.post("/runs/{run_id}/cancel")
 def cancel_run(
     run_id: uuid.UUID,
     user: Annotated[CurrentUser, Depends(get_current_user)],
@@ -318,7 +346,8 @@ def cancel_run(
     run = db.scalars(select(Run).where(Run.id == run_id)).first()
     if run is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Run not found")
-    _cancelled_runs.add(run_id)
-    run.status = "cancelled"
+    run.cancel_requested = True
+    if run.status in ("queued", "pending", "running"):
+        run.status = "cancelled"
     db.commit()
     return {"ok": True}

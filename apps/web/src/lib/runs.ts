@@ -9,6 +9,7 @@ export interface ThreadSummary {
 }
 
 export interface ThreadDetail extends ThreadSummary {
+  active_run_id?: string | null;
   messages: Array<{
     id: string;
     thread_id: string;
@@ -25,6 +26,25 @@ export interface StreamStep {
   status: 'running' | 'done';
   ms?: number;
   detail?: string;
+}
+
+export async function listThreads(): Promise<ThreadSummary[]> {
+  return apiFetch<ThreadSummary[]>('/threads');
+}
+
+export async function getThread(threadId: string): Promise<ThreadDetail> {
+  return apiFetch<ThreadDetail>(`/threads/${threadId}`);
+}
+
+export async function renameThread(threadId: string, title: string): Promise<ThreadSummary> {
+  return apiFetch<ThreadSummary>(`/threads/${threadId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ title }),
+  });
+}
+
+export async function deleteThread(threadId: string): Promise<void> {
+  await apiFetch<{ ok: boolean }>(`/threads/${threadId}`, { method: 'DELETE' });
 }
 
 export async function createThread(title: string): Promise<ThreadSummary> {
@@ -91,12 +111,23 @@ export function subscribeRunEvents(runId: string, handlers: StreamHandlers): () 
     handlers.onDone(data.message_id);
   });
 
+  es.addEventListener('cancelled', (ev) => {
+    const data =
+      ev instanceof MessageEvent && ev.data
+        ? (JSON.parse(ev.data) as { message?: string })
+        : {};
+    es.close();
+    handlers.onError(data.message ?? 'Run cancelled.');
+  });
+
   es.addEventListener('error', (ev) => {
     if (ev instanceof MessageEvent && ev.data) {
       const data = JSON.parse(ev.data) as { message?: string };
-      handlers.onError(data.message ?? 'Run stopped.');
+      es.close();
+      handlers.onError(data.message ?? 'Run failed. Please retry.');
+    } else if (es.readyState === EventSource.CLOSED) {
+      handlers.onError('Connection closed. Please retry.');
     }
-    es.close();
   });
 
   return () => es.close();

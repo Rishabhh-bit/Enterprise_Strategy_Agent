@@ -43,7 +43,7 @@ function App() {
           }
         >
           <Route index element={<Navigate to="/chat" replace />} />
-          <Route path="chat" element={<Chat />} />
+          <Route path="chat/:threadId?" element={<Chat />} />
           <Route path="upload" element={<Upload />} />
           <Route path="reports" element={<Reports />} />
           <Route path="watches" element={<Watches />} />
