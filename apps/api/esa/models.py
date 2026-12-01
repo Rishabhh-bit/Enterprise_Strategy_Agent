@@ -20,6 +20,7 @@ class Tenant(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     plan: Mapped[str] = mapped_column(String(64), nullable=False, default="free")
+    workspace_context: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -113,6 +114,7 @@ class RunStep(Base):
     ms: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     tokens_in: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     tokens_out: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
 
 
 class AuditLog(Base):
@@ -204,6 +206,9 @@ class Chunk(Base):
     text: Mapped[str] = mapped_column(Text, nullable=False)
     embedding: Mapped[list[float]] = mapped_column(
         Vector(get_settings().embedding_dim), nullable=False
+    )
+    embedding_model: Mapped[str] = mapped_column(
+        String(128), nullable=False, default="text-embedding-3-small"
     )
     acl_groups: Mapped[list[str]] = mapped_column(
         ARRAY(String), nullable=False, default=lambda: ["all"]

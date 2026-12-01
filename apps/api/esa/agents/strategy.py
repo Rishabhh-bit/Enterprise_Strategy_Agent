@@ -8,8 +8,14 @@ from pydantic import BaseModel, Field, model_validator
 from esa.agents.base import AgentOutput, RunContext
 from esa.blocks import AnswerBlock, BriefBlock, BriefOption
 from esa.config import get_settings
-from esa.grounding import HasScalars, ground, ground_with_retry
-from esa.llm import LLMClient, get_llm_client
+from esa.grounding import (
+    GroundingError,
+    HasScalars,
+    build_fallback_figures,
+    ground,
+    ground_brief_options,
+)
+from esa.llm import LLMClient, get_llm_client, model_for_role
 
 PROMPT_PATH = Path(__file__).resolve().parent.parent / "prompts" / "strategy_v1.md"
 
@@ -49,12 +55,14 @@ class StrategyAgent:
         passages = inputs.get("passages", [])
         findings = inputs.get("findings", [])
         allowed_cites: set[str] = set(inputs.get("allowed_cites", []))
+        workspace_context = str(inputs.get("workspace_context", "") or "")[:500]
 
         placeholders = [
             f"{rid}.{field}" for rid, res in results.items() for field in res.scalars
         ]
         prompt = (
             f"QUESTION: {question}\n"
+            f"WORKSPACE_CONTEXT: {workspace_context}\n"
             f"PLACEHOLDERS: {json.dumps(placeholders)}\n"
             f"ALLOWED_CITES: {json.dumps(sorted(allowed_cites))}\n"
             f"PASSAGES_COUNT: {len(passages)}\n"
@@ -62,62 +70,60 @@ class StrategyAgent:
         )
         system_prompt = PROMPT_PATH.read_text(encoding="utf-8")
 
+        model = settings.esa_model_strategy or model_for_role("strategy")
         draft, tin, tout = await self._llm.complete_json(
-            model=settings.esa_model_strategy,
+            model=model,
             system_prompt=system_prompt,
             user_prompt=prompt,
             schema=StrategyDraft,
         )
 
-        # Validate citations only reference given IDs
-        filtered_cites = [c for c in draft.cites if not allowed_cites or c in allowed_cites]
-
-        # Ground all narrative text (answer + brief lists)
-        async def _reprompt(err: str) -> str:
-            retry_draft, _, _ = await self._llm.complete_json(
-                model=settings.esa_model_strategy,
-                system_prompt=system_prompt,
-                user_prompt=f"ERROR: {err}\n{prompt}",
-                schema=StrategyDraft,
+        def _ground_draft(d: StrategyDraft) -> tuple[AnswerBlock, BriefBlock]:
+            cites = [c for c in d.cites if not allowed_cites or c in allowed_cites]
+            ans_text = ground(d.answer_text, results)
+            opts = ground_brief_options(d.options, results)
+            brief_obj = BriefBlock(
+                type="brief",
+                decision=ground(d.decision, results),
+                options=opts,
+                recommendation=ground(d.recommendation, results),
+                reasoning=[ground(x, results) for x in d.reasoning],
+                risks=[ground(x, results) for x in d.risks],
+                flips_if=[ground(x, results) for x in d.flips_if],
+                next_30_days=[ground(x, results) for x in d.next_30_days],
             )
-            return retry_draft.answer_text
-
-        grounded_answer, _, fallback_caveat = await ground_with_retry(
-            draft.answer_text,
-            results,
-            _reprompt,
-        )
-
-        def _ground_list(items: list[str]) -> list[str]:
-            out: list[str] = []
-            for item in items:
-                out.append(ground(item, results))
-            return out
-
-        brief = BriefBlock(
-            type="brief",
-            decision=ground(draft.decision, results),
-            options=draft.options,
-            recommendation=draft.recommendation,
-            reasoning=_ground_list(draft.reasoning),
-            risks=_ground_list(draft.risks),
-            flips_if=_ground_list(draft.flips_if),
-            next_30_days=_ground_list(draft.next_30_days),
-        )
-        answer = AnswerBlock(
-            type="answer",
-            text=grounded_answer if grounded_answer is not None else "See decision brief below.",
-            cites=filtered_cites if grounded_answer is not None else [],
-        )
+            return AnswerBlock(type="answer", text=ans_text, cites=cites), brief_obj
 
         caveats: list[str] = []
-        if fallback_caveat:
-            caveats.append(fallback_caveat)
+        brief: BriefBlock | None = None
+        fallback_figs = None
+        try:
+            answer, brief = _ground_draft(draft)
+        except GroundingError as err1:
+            retry_draft, r_in, r_out = await self._llm.complete_json(
+                model=model,
+                system_prompt=system_prompt,
+                user_prompt=f"ERROR: {err1}\n{prompt}",
+                schema=StrategyDraft,
+            )
+            tin += r_in
+            tout += r_out
+            try:
+                answer, brief = _ground_draft(retry_draft)
+            except GroundingError:
+                answer = AnswerBlock(
+                    type="answer",
+                    text="See computed figures below.",
+                    cites=[],
+                )
+                fallback_figs = build_fallback_figures(results)
+                caveats.append("Narrative withheld: could not ground all figures.")
 
         return AgentOutput(
             data={
                 "answer": answer,
                 "brief": brief,
+                "figures": fallback_figs,
                 "caveats": caveats,
             },
             tokens_in=tin,

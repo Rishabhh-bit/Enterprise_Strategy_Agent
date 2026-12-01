@@ -6,10 +6,10 @@ from esa.agents.base import RunContext
 from esa.agents.search import SearchAgent, format_search_prompt
 from esa.config import get_settings
 from esa.db import SessionLocal, set_tenant_context
-from esa.embeddings import StubEmbeddingProvider
 from esa.models import Chunk, File, Tenant
 from pydantic import BaseModel
 from sqlalchemy import text
+from tests.support.fake_embeddings import FakeEmbeddingProvider
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -42,7 +42,7 @@ def test_acl_blocks_restricted_chunk_from_retrieval_and_prompt() -> None:
     pub_text = "Standard retention outreach policy for Mid-Market accounts."
     sec_text = f"Executive acquisition plan: {secret} targets Q4."
 
-    embedder = StubEmbeddingProvider(get_settings().embedding_dim)
+    embedder = FakeEmbeddingProvider(get_settings().embedding_dim)
     vecs = embedder.embed_sync([pub_text, sec_text])
 
     with SessionLocal() as db:

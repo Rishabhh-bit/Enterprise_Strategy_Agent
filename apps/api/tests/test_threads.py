@@ -55,16 +55,15 @@ def test_threads_stub_run_sse_and_cancel() -> None:
             "plan",
             "step_start",
             "step_done",
-            "step_start",
-            "step_done",
             "block",
             "block",
             "block",
             "done",
         ]
-        assert events[5][1]["type"] == "answer"
-        assert events[6][1]["type"] == "caveats"
-        assert events[7][1]["type"] == "trace"
+        assert events[3][1]["type"] == "answer"
+        assert "No sources are ready" in events[3][1]["text"]
+        assert events[4][1]["type"] == "caveats"
+        assert events[5][1]["type"] == "trace"
 
         # Persisted messages in GET /threads/{id}
         detail = client.get(f"/threads/{thread_id}")

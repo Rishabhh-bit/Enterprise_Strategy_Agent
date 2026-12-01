@@ -17,8 +17,9 @@ class Settings(BaseSettings):
     s3_access_key: str = "minioadmin"
     s3_secret_key: str = "minioadmin"
 
-    esa_llm_provider: str = "stub"
+    esa_llm_provider: str = "openai_compatible"
     esa_llm_api_key: str = ""
+    esa_llm_base_url: str = "https://api.openai.com/v1"
     esa_model_router: str = ""
     esa_model_analyst: str = ""
     esa_model_strategy: str = ""
@@ -44,6 +45,15 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_prod_settings(self) -> "Settings":
+        if self.esa_env != "test" and (
+            self.esa_llm_provider not in ("anthropic", "openai_compatible")
+            or not self.esa_llm_api_key
+        ):
+            raise ValueError(
+                "Non-test environment requires ESA_LLM_PROVIDER ('anthropic' or "
+                "'openai_compatible') and ESA_LLM_API_KEY."
+            )
+
         if self.esa_env != "prod":
             return self
 

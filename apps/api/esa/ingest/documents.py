@@ -1,3 +1,4 @@
+import asyncio
 import tempfile
 import uuid
 from dataclasses import dataclass
@@ -10,7 +11,7 @@ from sqlalchemy import delete, select
 
 from esa.config import get_settings
 from esa.db import SessionLocal, set_tenant_context
-from esa.embeddings import StubEmbeddingProvider
+from esa.embeddings import get_embedding_provider
 from esa.models import Chunk, File
 from esa.storage import get_s3_client
 
@@ -128,8 +129,8 @@ def ingest_document_file(
             pages = parse_document(local_path, original_name)
             specs = chunk_pages(pages)
 
-        embedder = StubEmbeddingProvider(settings.embedding_dim)
-        vectors = embedder.embed_sync([s.text for s in specs]) if specs else []
+        embedder = get_embedding_provider()
+        vectors = asyncio.run(embedder.embed([s.text for s in specs])) if specs else []
 
         with SessionLocal() as db:
             set_tenant_context(db, tenant_id)
@@ -148,6 +149,7 @@ def ingest_document_file(
                         span_end=spec.span_end,
                         text=spec.text,
                         embedding=vec,
+                        embedding_model=embedder.model_name,
                         acl_groups=groups,
                     )
                 )

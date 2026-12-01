@@ -90,6 +90,32 @@ def download_export(
     )
 
 
+@router.get("/briefs/messages")
+def list_brief_messages(
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[dict[str, str]]:
+    set_tenant_context(db, user.tenant_id)
+    msgs = db.scalars(
+        select(Message)
+        .where(Message.tenant_id == user.tenant_id, Message.role == "assistant")
+        .order_by(desc(Message.created_at))
+    ).all()
+    items: list[dict[str, str]] = []
+    for m in msgs:
+        for b in m.blocks:
+            if isinstance(b, dict) and b.get("type") == "brief":
+                items.append(
+                    {
+                        "message_id": str(m.id),
+                        "decision": str(b.get("decision", "")),
+                        "recommendation": str(b.get("recommendation", "")),
+                        "created_at": m.created_at.isoformat(),
+                    }
+                )
+    return items
+
+
 @router.get("/briefs")
 def list_exports(
     user: Annotated[CurrentUser, Depends(get_current_user)],

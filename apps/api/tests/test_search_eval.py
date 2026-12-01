@@ -7,9 +7,9 @@ import yaml
 from esa.agents.search import hybrid_search
 from esa.config import get_settings
 from esa.db import SessionLocal, set_tenant_context
-from esa.embeddings import StubEmbeddingProvider
 from esa.models import Chunk, File, Tenant
 from sqlalchemy import text
+from tests.support.fake_embeddings import FakeEmbeddingProvider
 
 
 def test_docs_hybrid_retrieval_recall_at_5() -> None:
@@ -22,7 +22,7 @@ def test_docs_hybrid_retrieval_recall_at_5() -> None:
     assert len(cases) >= 40
 
     tenant_id = uuid.uuid4()
-    embedder = StubEmbeddingProvider(get_settings().embedding_dim)
+    embedder = FakeEmbeddingProvider(get_settings().embedding_dim)
     doc_id_to_file_id: dict[str, str] = {}
 
     with SessionLocal() as db:

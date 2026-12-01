@@ -2,10 +2,10 @@ import re
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Any, Protocol
 
-from esa.blocks import FigureItem, FiguresBlock
+from esa.blocks import BriefOption, FigureItem, FiguresBlock
 
 PLACEHOLDER_RE = re.compile(r"\{\{(\w+)\.(\w+)(?:\|(\w+))?\}\}")
-CITE_MARKER_RE = re.compile(r"\[c\d+\]")
+CITE_MARKER_RE = re.compile(r"\[[csr]\d+\]")
 ALLOWED_PATTERNS = [
     re.compile(r"\b(?:19\d{2}|20\d{2}|2100)\b"),
     re.compile(r"(?m)^\s*\d+\."),
@@ -102,3 +102,41 @@ async def ground_with_retry(
                 build_fallback_figures(results),
                 "Narrative withheld: could not ground all figures.",
             )
+
+
+def ground_brief_options(
+    options: list[BriefOption], results: Mapping[str, HasScalars]
+) -> list[BriefOption]:
+    """Validate/ground BriefOption fields unless explicitly marked as a sourced assumption."""
+    grounded: list[BriefOption] = []
+    for opt in options:
+        if opt.assumption:
+            if not opt.basis or not opt.basis.strip():
+                raise GroundingError(f"Assumption option '{opt.name}' is missing basis.")
+            grounded.append(opt)
+        else:
+            grounded.append(
+                BriefOption(
+                    name=opt.name,
+                    effect=ground(opt.effect, results),
+                    cost=ground(opt.cost, results),
+                    time_to_impact=ground(opt.time_to_impact, results),
+                    assumption=False,
+                    basis=opt.basis,
+                )
+            )
+    return grounded
+
+
+def audit_rendered_text_numbers(
+    text: str,
+    allowed_scalar_values: set[str],
+) -> list[str]:
+    """Return any numeric tokens in rendered text not backed by a scalar or allowed pattern."""
+    cleaned = CITE_MARKER_RE.sub("", text)
+    for pat in ALLOWED_PATTERNS:
+        cleaned = pat.sub("", cleaned)
+    for val in sorted(allowed_scalar_values, key=len, reverse=True):
+        if val:
+            cleaned = cleaned.replace(val, "")
+    return re.findall(r"\d+(?:[.,]\d+)?", cleaned)

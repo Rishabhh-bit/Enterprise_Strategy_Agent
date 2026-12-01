@@ -1,20 +1,25 @@
-import asyncio
+from __future__ import annotations
+
 import json
 import re
 import time
 import uuid
 from collections.abc import AsyncGenerator, Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, cast
 
 from pydantic import BaseModel
 from sqlalchemy import select
 
 from esa.agents.analyst import AnalystAgent, ExecutedResult
-from esa.agents.base import RunContext
+from esa.agents.base import AgentOutput, RunContext
+from esa.agents.research import ResearchAgent
+from esa.agents.search import SearchAgent
+from esa.agents.strategy import StrategyAgent
 from esa.blocks import (
     AnswerBlock,
     Block,
+    BriefBlock,
     CaveatsBlock,
     Citation,
     ExhibitBlock,
@@ -26,8 +31,10 @@ from esa.blocks import (
 from esa.config import get_settings
 from esa.db import SessionLocal, set_tenant_context
 from esa.grounding import ground_with_retry
-from esa.llm import get_llm_client
-from esa.models import File, Message, Result, Run, RunStep, TableProfile
+from esa.llm import get_llm_client, model_for_role
+from esa.llm.pricing import compute_cost_usd
+from esa.models import Chunk, File, Message, Result, Run, RunStep, TableProfile, Tenant
+from esa.orchestrator.dag import DagCancelledError, run_dag
 from esa.orchestrator.graphs import build_graph
 from esa.orchestrator.memory import build_thread_history_summary
 from esa.orchestrator.router import route_question
@@ -60,46 +67,119 @@ async def execute_analysis_run(
     t_start = time.perf_counter()
     llm = get_llm_client()
     settings = get_settings()
+    analyst_model = settings.esa_model_analyst or model_for_role("analyst")
 
-    # Load scoped tabular files and their profiles
     schemas: dict[str, list[dict[str, Any]]] = {}
     s3_parquet_keys: dict[str, str] = {}
     scoped_ids = {str(fid) for fid in scope.get("file_ids", [])}
+    has_documents = False
+    workspace_context = ""
 
     with SessionLocal() as db:
         history_summary = build_thread_history_summary(db, tenant_id, thread_id)
+        tenant_row = db.scalars(select(Tenant).where(Tenant.id == tenant_id)).first()
+        if tenant_row and tenant_row.workspace_context:
+            workspace_context = tenant_row.workspace_context[:500]
         set_tenant_context(db, tenant_id)
         files = db.scalars(
             select(File).where(File.tenant_id == tenant_id, File.status == "ready")
         ).all()
         for f in files:
-            if not f.parquet_path:
-                continue
             if scoped_ids and str(f.id) not in scoped_ids:
+                continue
+            if not f.parquet_path:
+                has_documents = True
                 continue
             alias = _table_alias(f.name)
             s3_parquet_keys[alias] = f.parquet_path
             profs = db.scalars(
-                select(TableProfile).where(TableProfile.file_id == f.id)
+                select(TableProfile).where(
+                    TableProfile.tenant_id == tenant_id, TableProfile.file_id == f.id
+                )
             ).all()
             schemas[alias] = [
                 {
                     "column_name": p.column_name,
                     "dtype": p.dtype,
+                    "null_rate": p.null_rate,
+                    "distinct_count": p.distinct_count,
+                    "min_value": p.min_value,
+                    "max_value": p.max_value,
                     "is_pii": p.is_pii,
                 }
                 for p in profs
             ]
+        if not has_documents:
+            has_documents = (
+                db.scalars(select(Chunk.id).where(Chunk.tenant_id == tenant_id).limit(1)).first()
+                is not None
+            )
+
+    if not s3_parquet_keys and not has_documents:
+        yield (
+            "plan",
+            {"route": {"intents": []}, "graph": [{"agent": "router", "deps": []}]},
+        )
+        if is_cancelled():
+            yield ("error", {"code": "cancelled", "message": "Run cancelled", "retriable": False})
+            return
+        yield ("step_start", {"agent": "router", "label": "Checking workspace sources"})
+        r_ms = max(1, int((time.perf_counter() - t_start) * 1000))
+        yield ("step_done", {"agent": "router", "ms": r_ms, "detail": "no ready sources"})
+        blocks: list[Block] = [
+            AnswerBlock(
+                type="answer",
+                text=(
+                    "No sources are ready in this workspace yet. "
+                    "Add a data file or document in Sources to ask questions."
+                ),
+                cites=[],
+            ),
+            CaveatsBlock(type="caveats", items=["No ready datasets or documents in workspace."]),
+            TraceBlock(
+                type="trace",
+                steps=[TraceStep(agent="router", ms=r_ms, detail="no ready sources")],
+                total_ms=r_ms,
+                cost_usd=0.0,
+            ),
+        ]
+        validate_block_order(blocks)
+        for b in blocks:
+            yield ("block", b.model_dump())
+        assistant_msg_id = uuid.uuid4()
+        with SessionLocal() as db:
+            set_tenant_context(db, tenant_id)
+            db.add(
+                Message(
+                    id=assistant_msg_id,
+                    tenant_id=tenant_id,
+                    thread_id=thread_id,
+                    role="assistant",
+                    blocks=[b.model_dump() for b in blocks],
+                    citations={},
+                )
+            )
+            r = db.scalars(select(Run).where(Run.id == run_id)).first()
+            if r is not None:
+                r.status = "done"
+                r.latency_ms = r_ms
+            db.commit()
+        yield ("done", {"message_id": str(assistant_msg_id)})
+        return
 
     # 1. Router
+    router_model = settings.esa_model_router or model_for_role("router")
     t_r0 = time.perf_counter()
     decision, r_in, r_out = await route_question(question, llm=llm, history=history_summary)
     r_ms = int((time.perf_counter() - t_r0) * 1000)
+    r_cost = compute_cost_usd(router_model, r_in, r_out)
+    total_cost_usd = r_cost
 
     intent_types: set[str] = {str(i.type) for i in decision.intents}
-    graph = build_graph(intent_types, has_documents=False)
+    graph = build_graph(intent_types, has_documents=has_documents)
     if not graph:
-        graph = build_graph({"data_analysis"}, has_documents=False)
+        default_intents = {"data_analysis"} if s3_parquet_keys else {"search_retrieval"}
+        graph = build_graph(default_intents, has_documents=has_documents)
 
     with SessionLocal() as db:
         set_tenant_context(db, tenant_id)
@@ -121,6 +201,7 @@ async def execute_analysis_run(
                 ms=r_ms,
                 tokens_in=r_in,
                 tokens_out=r_out,
+                cost_usd=r_cost,
             )
         )
         db.commit()
@@ -135,7 +216,11 @@ async def execute_analysis_run(
     yield ("step_start", {"agent": "router", "label": "Routing query"})
     yield (
         "step_done",
-        {"agent": "router", "ms": r_ms, "detail": ", ".join(sorted(intent_types)) or "analysis"},
+        {
+            "agent": "router",
+            "ms": r_ms,
+            "detail": ", ".join(sorted(intent_types)) or "data_analysis",
+        },
     )
 
     if is_cancelled():
@@ -143,12 +228,48 @@ async def execute_analysis_run(
         return
 
     trace_steps: list[TraceStep] = [
-        TraceStep(agent="router", ms=r_ms, detail=", ".join(sorted(intent_types)) or "analysis")
+        TraceStep(
+            agent="router",
+            ms=r_ms,
+            detail=", ".join(sorted(intent_types)) or "data_analysis",
+        )
     ]
 
-    # 2. Analyst node
-    analyst_node = next((n for n in graph if n.agent == "analyst"), graph[0])
-    yield ("step_start", {"agent": "analyst", "label": "Analyzing datasets"})
+    if decision.needs_clarification and decision.clarifying_question:
+        total_ms = int((time.perf_counter() - t_start) * 1000)
+        clarify_blocks: list[Block] = [
+            AnswerBlock(type="answer", text=decision.clarifying_question, cites=[]),
+            CaveatsBlock(type="caveats", items=["Clarification requested before running tools."]),
+            TraceBlock(type="trace", steps=trace_steps, total_ms=total_ms, cost_usd=0.0),
+        ]
+        for b in clarify_blocks:
+            yield ("block", b.model_dump())
+        assistant_msg_id = uuid.uuid4()
+        with SessionLocal() as db:
+            set_tenant_context(db, tenant_id)
+            db.add(
+                Message(
+                    id=assistant_msg_id,
+                    tenant_id=tenant_id,
+                    thread_id=thread_id,
+                    role="assistant",
+                    blocks=[b.model_dump() for b in clarify_blocks],
+                    citations={},
+                )
+            )
+            r = db.scalars(select(Run).where(Run.id == run_id)).first()
+            if r is not None:
+                r.status = "done"
+                r.latency_ms = total_ms
+            db.commit()
+        yield ("done", {"message_id": str(assistant_msg_id)})
+        return
+
+    # 2. Execute DAG nodes (Search, Research, Analyst, Strategy)
+    emitted_events: list[tuple[str, dict[str, Any]]] = []
+
+    async def _collect_emit(ev: str, data: dict[str, Any]) -> None:
+        emitted_events.append((ev, data))
 
     ctx = RunContext(
         tenant_id=tenant_id,
@@ -158,164 +279,281 @@ async def execute_analysis_run(
         thread_id=thread_id,
         run_id=run_id,
         scope=scope,
+        emit=_collect_emit,
         cancelled=is_cancelled,
     )
-    analyst = AnalystAgent(llm=llm)
 
-    t_a0 = time.perf_counter()
-    analyst_out = None
-    last_err: Exception | None = None
-    for _attempt in range(analyst_node.retries + 1):
-        try:
-            analyst_out = await asyncio.wait_for(
-                analyst.run(
-                    ctx,
-                    {
-                        "question": question,
-                        "history": history_summary,
-                        "schemas": schemas,
-                        "s3_parquet_keys": s3_parquet_keys,
-                    },
-                ),
-                timeout=analyst_node.timeout_s,
-            )
-            break
-        except Exception as exc:
-            last_err = exc
-    a_ms = int((time.perf_counter() - t_a0) * 1000)
+    node_timings: dict[str, int] = {}
+    node_outputs: dict[str, AgentOutput] = {}
 
-    if analyst_out is None:
-        yield (
-            "error",
+    async def _run_search() -> AgentOutput:
+        t0 = time.perf_counter()
+        out = await SearchAgent().run(
+            ctx,
             {
-                "code": "analyst_failed",
-                "message": f"Analysis failed: {last_err}",
-                "retriable": True,
+                "question": question,
+                "user_groups": ["all", user_role.lower()],
+                "file_ids": list(scoped_ids) if scoped_ids else None,
             },
         )
-        return
+        node_timings["search"] = int((time.perf_counter() - t0) * 1000)
+        node_outputs["search"] = out
+        return out
 
-    if is_cancelled():
+    async def _run_research() -> AgentOutput:
+        t0 = time.perf_counter()
+        out = await ResearchAgent().run(ctx, {"question": question})
+        node_timings["research"] = int((time.perf_counter() - t0) * 1000)
+        node_outputs["research"] = out
+        return out
+
+    async def _run_analyst() -> AgentOutput:
+        if not s3_parquet_keys:
+            out = AgentOutput(
+                data={
+                    "cannot_answer": True,
+                    "missing_reason": "No structured tabular datasets are uploaded.",
+                    "results": {},
+                    "exhibits": [],
+                    "citations": {},
+                    "caveats": ["No tabular datasets available for SQL analysis."],
+                }
+            )
+            node_timings["analyst"] = 0
+            node_outputs["analyst"] = out
+            return out
+        t0 = time.perf_counter()
+        out = await AnalystAgent(llm=llm).run(
+            ctx,
+            {
+                "question": question,
+                "history": history_summary,
+                "schemas": schemas,
+                "s3_parquet_keys": s3_parquet_keys,
+            },
+        )
+        node_timings["analyst"] = int((time.perf_counter() - t0) * 1000)
+        node_outputs["analyst"] = out
+        return out
+
+    async def _run_strategy() -> AgentOutput:
+        t0 = time.perf_counter()
+        a_data = node_outputs.get("analyst", AgentOutput()).data
+        s_data = node_outputs.get("search", AgentOutput()).data
+        r_data = node_outputs.get("research", AgentOutput()).data
+        a_results: dict[str, ExecutedResult] = a_data.get("results", {})
+        passages = s_data.get("passages", [])
+        findings = r_data.get("findings", [])
+
+        allowed_cites: list[str] = []
+        allowed_cites.extend(a_data.get("citations", {}).keys())
+        allowed_cites.extend(f"s{idx}" for idx in range(1, len(passages) + 1))
+        allowed_cites.extend(r_data.get("citations", {}).keys())
+
+        out = await StrategyAgent(llm=llm).run(
+            ctx,
+            {
+                "question": question,
+                "results": a_results,
+                "passages": passages,
+                "findings": findings,
+                "allowed_cites": allowed_cites,
+                "workspace_context": workspace_context,
+            },
+        )
+        node_timings["strategy"] = int((time.perf_counter() - t0) * 1000)
+        node_outputs["strategy"] = out
+        return out
+
+    for n in graph:
+        yield ("step_start", {"agent": n.agent, "label": f"Running {n.agent}"})
+
+    try:
+        completed = await run_dag(
+            graph,
+            {
+                "search": _run_search,
+                "research": _run_research,
+                "analyst": _run_analyst,
+                "strategy": _run_strategy,
+            },
+            is_cancelled=is_cancelled,
+        )
+    except DagCancelledError:
         yield ("error", {"code": "cancelled", "message": "Run cancelled", "retriable": False})
         return
 
-    results: dict[str, ExecutedResult] = analyst_out.data["results"]
-    exhibits: list[ExhibitBlock] = analyst_out.data["exhibits"]
-    citations: dict[str, Citation] = analyst_out.data["citations"]
-    caveats_items: list[str] = list(analyst_out.data["caveats"])
+    citations: dict[str, Citation] = {}
+    caveats_items: list[str] = []
+    results: dict[str, ExecutedResult] = {}
+    exhibits: list[ExhibitBlock] = []
+    brief_block: BriefBlock | None = None
+    strategy_answer: AnswerBlock | None = None
 
-    # Persist results rows in DB so /results/{id}/rows works
     with SessionLocal() as db:
         set_tenant_context(db, tenant_id)
-        for res in results.values():
-            db.add(
-                Result(
-                    id=uuid.UUID(res.result_id),
-                    tenant_id=tenant_id,
-                    run_id=run_id,
-                    sql=res.sql,
-                    row_count=res.row_count,
-                    preview=res.preview,
-                )
+        for n in graph:
+            out = completed[n.agent]
+            ms = node_timings.get(n.agent, 0)
+            detail = ""
+            if n.agent == "search":
+                passages = out.data.get("passages", [])
+                s_cits: dict[str, Citation] = out.data.get("citations", {})
+                for idx, cit in enumerate(s_cits.values(), start=1):
+                    sid = f"s{idx}"
+                    remapped = cit.model_copy(update={"id": sid})
+                    citations[sid] = remapped
+                    yield ("evidence", remapped.model_dump())
+                detail = f"{len(passages)} passages kept"
+            elif n.agent == "research":
+                findings = out.data.get("findings", [])
+                r_cits: dict[str, Citation] = out.data.get("citations", {})
+                for cid, cit in r_cits.items():
+                    citations[cid] = cit
+                    yield ("evidence", cit.model_dump())
+                caveats_items.extend(out.data.get("caveats", []))
+                detail = f"{len(findings)} external findings"
+            elif n.agent == "analyst":
+                results = out.data.get("results", {})
+                exhibits = out.data.get("exhibits", [])
+                a_cits: dict[str, Citation] = out.data.get("citations", {})
+                for cid, cit in a_cits.items():
+                    citations[cid] = cit
+                    yield ("evidence", cit.model_dump())
+                caveats_items.extend(out.data.get("caveats", []))
+                for res in results.values():
+                    db.add(
+                        Result(
+                            id=uuid.UUID(res.result_id),
+                            tenant_id=tenant_id,
+                            run_id=run_id,
+                            sql=res.sql,
+                            row_count=res.row_count,
+                            preview=res.preview,
+                        )
+                    )
+                total_rows = sum(r.row_count for r in results.values())
+                detail = f"{len(results)} queries, {total_rows} rows"
+            elif n.agent == "strategy":
+                brief_block = out.data.get("brief")
+                strategy_answer = out.data.get("answer")
+                detail = "decision brief generated"
+
+            agent_literal = cast(
+                Literal["router", "search", "analyst", "research", "strategy"], n.agent
             )
-        db.add(
-            RunStep(
-                id=uuid.uuid4(),
-                tenant_id=tenant_id,
-                run_id=run_id,
-                agent="analyst",
-                input={"question": question, "tables": list(schemas.keys())},
-                output={
-                    "result_ids": [r.result_id for r in results.values()],
-                    "prompt_version": analyst_out.prompt_version,
-                },
-                ms=a_ms,
-                tokens_in=analyst_out.tokens_in,
-                tokens_out=analyst_out.tokens_out,
+            step_model = model_for_role(
+                cast(Literal["router", "analyst", "strategy", "research"], n.agent)
+                if n.agent in ("router", "analyst", "strategy", "research")
+                else "router"
             )
-        )
-        db.commit()
-
-    total_rows = sum(r.row_count for r in results.values())
-    analyst_detail = f"{len(results)} queries, {total_rows} rows"
-    trace_steps.append(TraceStep(agent="analyst", ms=a_ms, detail=analyst_detail))
-    yield ("step_done", {"agent": "analyst", "ms": a_ms, "detail": analyst_detail})
-
-    for cit in citations.values():
-        yield ("evidence", cit.model_dump())
-
-    # 3. Grounded narrative
-    placeholders = [
-        f"{step_id}.{k}"
-        for step_id, res in results.items()
-        for k in res.scalars
-    ]
-    nar_prompt = (
-        f"QUESTION: {question}\n"
-        f"PLACEHOLDERS: {json.dumps(placeholders)}\n"
-        f"CITATIONS: {json.dumps(list(citations.keys()))}"
-    )
-    nar, _n_in, _n_out = await llm.complete_json(
-        model=settings.esa_model_analyst,
-        system_prompt=(
-            "Write a 1-2 sentence factual answer using only "
-            "{{result_id.field}} placeholders and [c1] citations."
-        ),
-        user_prompt=nar_prompt,
-        schema=GroundedNarrative,
-    )
-
-    grounding_failures: list[str] = []
-
-    async def _reprompt(err: str) -> str:
-        retry_nar, _, _ = await llm.complete_json(
-            model=settings.esa_model_analyst,
-            system_prompt="Fix the grounding error. Use only {{result_id.field}} placeholders.",
-            user_prompt=f"ERROR: {err}\n{nar_prompt}",
-            schema=GroundedNarrative,
-        )
-        return retry_nar.text
-
-    grounded_text, fallback_figs, fallback_caveat = await ground_with_retry(
-        nar.text,
-        results,
-        _reprompt,
-        on_failure=grounding_failures.append,
-    )
-    if grounding_failures:
-        with SessionLocal() as db:
-            set_tenant_context(db, tenant_id)
+            step_cost = compute_cost_usd(step_model, out.tokens_in, out.tokens_out)
+            total_cost_usd += step_cost
             db.add(
                 RunStep(
                     id=uuid.uuid4(),
                     tenant_id=tenant_id,
                     run_id=run_id,
-                    agent="grounding",
-                    input={"initial_text": nar.text},
-                    output={"failures": grounding_failures},
-                    ms=0,
-                    tokens_in=0,
-                    tokens_out=0,
+                    agent=n.agent,
+                    input={"question": question},
+                    output={"detail": detail, "prompt_version": out.prompt_version},
+                    ms=ms,
+                    tokens_in=out.tokens_in,
+                    tokens_out=out.tokens_out,
+                    cost_usd=step_cost,
                 )
             )
-            db.commit()
+            trace_steps.append(TraceStep(agent=agent_literal, ms=ms, detail=detail))
+            yield ("step_done", {"agent": n.agent, "ms": ms, "detail": detail})
+        db.commit()
 
-    if fallback_caveat:
-        caveats_items.append(fallback_caveat)
+    # 3. Compose AnswerBlock (from Strategy if it ran, else grounded narrative / cannot_answer)
+    placeholders = [f"{step_id}.{k}" for step_id, res in results.items() for k in res.scalars]
+    fallback_figs: FiguresBlock | None = None
 
-    total_ms = int((time.perf_counter() - t_start) * 1000)
+    if strategy_answer is not None:
+        answer_block = strategy_answer
+    elif (
+        "analyst" in completed
+        and completed["analyst"].data.get("cannot_answer")
+        and not citations
+    ):
+        missing = str(completed["analyst"].data.get("missing_reason", "Required data not found."))
+        answer_block = AnswerBlock(
+            type="answer",
+            text=f"Cannot answer from available data: {missing}",
+            cites=[],
+        )
+    else:
+        nar_prompt = (
+            f"QUESTION: {question}\n"
+            f"PLACEHOLDERS: {json.dumps(placeholders)}\n"
+            f"CITATIONS: {json.dumps(list(citations.keys()))}"
+        )
+        nar, n_in, n_out = await llm.complete_json(
+            model=analyst_model,
+            system_prompt=(
+                "Write a 1-2 sentence factual answer using only "
+                "{{result_id.field}} placeholders and [c1]/[s1] citations."
+            ),
+            user_prompt=nar_prompt,
+            schema=GroundedNarrative,
+        )
+        total_cost_usd += compute_cost_usd(analyst_model, n_in, n_out)
+        grounding_failures: list[str] = []
 
-    blocks: list[Block] = [
-        AnswerBlock(
+        async def _reprompt(err: str) -> str:
+            retry_nar, _, _ = await llm.complete_json(
+                model=analyst_model,
+                system_prompt="Fix the grounding error. Use only {{result_id.field}} placeholders.",
+                user_prompt=f"ERROR: {err}\n{nar_prompt}",
+                schema=GroundedNarrative,
+            )
+            return retry_nar.text
+
+        grounded_text, fallback_figs, fallback_caveat = await ground_with_retry(
+            nar.text,
+            results,
+            _reprompt,
+            on_failure=grounding_failures.append,
+        )
+        if grounding_failures:
+            with SessionLocal() as db:
+                set_tenant_context(db, tenant_id)
+                db.add(
+                    RunStep(
+                        id=uuid.uuid4(),
+                        tenant_id=tenant_id,
+                        run_id=run_id,
+                        agent="grounding",
+                        input={"initial_text": nar.text},
+                        output={"failures": grounding_failures},
+                        ms=0,
+                        tokens_in=0,
+                        tokens_out=0,
+                    )
+                )
+                db.commit()
+        if fallback_caveat:
+            caveats_items.append(fallback_caveat)
+
+        valid_cites = [c for c in nar.cites if c in citations]
+        if not valid_cites and citations:
+            valid_cites = [next(iter(citations.keys()))]
+        answer_block = AnswerBlock(
             type="answer",
             text=grounded_text if grounded_text is not None else "See computed figures below.",
-            cites=nar.cites if grounded_text is not None else [],
+            cites=valid_cites if grounded_text is not None else [],
         )
-    ]
+
+    total_ms = int((time.perf_counter() - t_start) * 1000)
+    if not caveats_items:
+        caveats_items.append("Scoped to workspace sources available at run start.")
+
+    final_blocks: list[Block] = [answer_block]
     if fallback_figs is not None:
-        blocks.append(fallback_figs)
+        final_blocks.append(fallback_figs)
     elif placeholders and len(placeholders) >= 2:
-        # Build FiguresBlock from first 2..4 scalars
         fig_items = []
         for res in results.values():
             for k, v in res.scalars.items():
@@ -325,15 +563,21 @@ async def execute_analysis_run(
             if len(fig_items) == 4:
                 break
         if len(fig_items) >= 2:
-            blocks.append(FiguresBlock.model_validate({"type": "figures", "items": fig_items}))
+            final_blocks.append(
+                FiguresBlock.model_validate({"type": "figures", "items": fig_items})
+            )
 
-    blocks.extend(exhibits)
-    blocks.append(CaveatsBlock(type="caveats", items=caveats_items))
-    blocks.append(TraceBlock(type="trace", steps=trace_steps, total_ms=total_ms, cost_usd=0.0))
+    final_blocks.extend(exhibits)
+    if brief_block is not None:
+        final_blocks.append(brief_block)
+    total_cost_usd = round(total_cost_usd, 6)
+    final_blocks.append(CaveatsBlock(type="caveats", items=caveats_items))
+    final_blocks.append(
+        TraceBlock(type="trace", steps=trace_steps, total_ms=total_ms, cost_usd=total_cost_usd)
+    )
 
-    validate_block_order(blocks)
-
-    for b in blocks:
+    validate_block_order(final_blocks)
+    for b in final_blocks:
         yield ("block", b.model_dump())
 
     assistant_msg_id = uuid.uuid4()
@@ -345,7 +589,7 @@ async def execute_analysis_run(
                 tenant_id=tenant_id,
                 thread_id=thread_id,
                 role="assistant",
-                blocks=[b.model_dump() for b in blocks],
+                blocks=[b.model_dump() for b in final_blocks],
                 citations={k: v.model_dump() for k, v in citations.items()},
             )
         )
@@ -353,6 +597,7 @@ async def execute_analysis_run(
         if r is not None:
             r.status = "done"
             r.latency_ms = total_ms
+            r.cost_usd = total_cost_usd
         db.commit()
 
     yield ("done", {"message_id": str(assistant_msg_id)})

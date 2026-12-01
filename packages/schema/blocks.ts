@@ -54,6 +54,9 @@ export interface BriefOption {
   effect: string;
   cost: string;
   time_to_impact: string;
+  cites?: string[];
+  assumption?: boolean;
+  basis?: string | null;
 }
 
 export interface BriefBlock {

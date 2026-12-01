@@ -14,13 +14,13 @@ Honest status per task (`Done` / `Partial` / `Not started`). A task is `Done` on
 ## Phase 1: Make the Brain Real
 | Task | Status | Notes |
 |---|---|---|
-| P1.1 LLM layer (`anthropic`, `openai_compatible`, move stub to `tests/support/`) | Not started | Stub is still in `esa/llm/` |
-| P1.2 Text-to-SQL pipeline (Analyst v2) | Not started | — |
-| P1.3 Wire full DAG into chat (G4) | Not started | `executor.py` currently runs Analyst only with `has_documents=False` |
-| P1.4 Ground every number (G3) | Partial | `grounding.py` covers narrative text; `BriefOption` fields not yet grounded |
-| P1.5 Real embeddings and reranking | Not started | — |
-| P1.6 Real cost metering (G6) | Not started | `Run.cost_usd` writes `0.0` |
-| P1.7 Strategy quality | Not started | — |
+| P1.1 LLM layer (`anthropic`, `openai_compatible`, move stub to `tests/support/`) | Partial | [docs/proof/P1.1.md](proof/P1.1.md) (providers, pricing, backoff, `FakeLLMClient` in `tests/support/`, boot guard pass; live smoke test pending API key or local Ollama) |
+| P1.2 Text-to-SQL pipeline (Analyst v2) | Partial | [docs/proof/P1.2.md](proof/P1.2.md) (rich prompt, LIMIT 0 dry-run, 2-retry SQL fix, sanity checks, cannot_answer pass unit tests; Section 6 live eval pending model pull) |
+| P1.3 Wire full DAG into chat (G4) | Done | [docs/proof/P1.3.md](proof/P1.3.md) (Search/Research/Analyst/Strategy DAG wired, stub branch removed, `dag.spec.ts` exports PDF & PPTX from UI) |
+| P1.4 Ground every number (G3) | Done | [docs/proof/P1.4.md](proof/P1.4.md) (`BriefOption` grounding + `Assumption` tag, reject/retry/fallback, 200-run number audit = 0 violations) |
+| P1.5 Real embeddings and reranking | Done | [docs/proof/P1.5.md](proof/P1.5.md) (`FakeEmbeddingProvider` in `tests/support/`, `embedding_model` migration `0007`, live Ollama `nomic-embed-text` 60-question recall@5 >= 85% passed) |
+| P1.6 Real cost metering (G6) | Done | [docs/proof/P1.6.md](proof/P1.6.md) (`RunStep.cost_usd`, `Run.cost_usd`, `TraceBlock.cost_usd`, 429 ceiling with upgrade link) |
+| P1.7 Strategy quality | Done | [docs/proof/P1.7.md](proof/P1.7.md) (`workspace_context` 500-char field, `BriefOption.cites`, `flips_if` one-click `"Create watch"` link) |
 
 ## Phase 2: Data Layer
 | Task | Status | Notes |
