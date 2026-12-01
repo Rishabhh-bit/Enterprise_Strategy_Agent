@@ -29,17 +29,19 @@ def get_tenant_daily_cost(db: Session, tenant_id: uuid.UUID) -> float:
     return float(total or 0.0)
 
 
-def check_run_limits(db: Session, tenant_id: uuid.UUID) -> None:
+def check_run_limits(
+    db: Session, tenant_id: uuid.UUID, estimated_cost_usd: float = 0.0
+) -> None:
     tenant = db.scalars(select(Tenant).where(Tenant.id == tenant_id)).first()
     plan = tenant.plan if tenant else "free"
     ceiling = PLAN_DAILY_COST_CEILING_USD.get(plan, 1.0)
     spent = get_tenant_daily_cost(db, tenant_id)
-    if spent >= ceiling:
+    if spent + estimated_cost_usd >= ceiling:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail=(
                 f"Daily cost ceiling of ${ceiling:.2f} for plan '{plan}' reached "
-                f"(spent ${spent:.2f})."
+                f"(spent ${spent:.2f}). Upgrade your plan at /settings."
             ),
         )
 

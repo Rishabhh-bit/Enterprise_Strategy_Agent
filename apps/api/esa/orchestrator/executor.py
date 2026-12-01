@@ -32,6 +32,7 @@ from esa.config import get_settings
 from esa.db import SessionLocal, set_tenant_context
 from esa.grounding import ground_with_retry
 from esa.llm import get_llm_client, model_for_role
+from esa.llm.pricing import compute_cost_usd
 from esa.models import Chunk, File, Message, Result, Run, RunStep, TableProfile
 from esa.orchestrator.dag import DagCancelledError, run_dag
 from esa.orchestrator.graphs import build_graph
@@ -163,9 +164,12 @@ async def execute_analysis_run(
         return
 
     # 1. Router
+    router_model = settings.esa_model_router or model_for_role("router")
     t_r0 = time.perf_counter()
     decision, r_in, r_out = await route_question(question, llm=llm, history=history_summary)
     r_ms = int((time.perf_counter() - t_r0) * 1000)
+    r_cost = compute_cost_usd(router_model, r_in, r_out)
+    total_cost_usd = r_cost
 
     intent_types: set[str] = {str(i.type) for i in decision.intents}
     graph = build_graph(intent_types, has_documents=has_documents)
@@ -193,6 +197,7 @@ async def execute_analysis_run(
                 ms=r_ms,
                 tokens_in=r_in,
                 tokens_out=r_out,
+                cost_usd=r_cost,
             )
         )
         db.commit()
@@ -429,6 +434,16 @@ async def execute_analysis_run(
                 strategy_answer = out.data.get("answer")
                 detail = "decision brief generated"
 
+            agent_literal = cast(
+                Literal["router", "search", "analyst", "research", "strategy"], n.agent
+            )
+            step_model = model_for_role(
+                cast(Literal["router", "analyst", "strategy", "research"], n.agent)
+                if n.agent in ("router", "analyst", "strategy", "research")
+                else "router"
+            )
+            step_cost = compute_cost_usd(step_model, out.tokens_in, out.tokens_out)
+            total_cost_usd += step_cost
             db.add(
                 RunStep(
                     id=uuid.uuid4(),
@@ -440,10 +455,8 @@ async def execute_analysis_run(
                     ms=ms,
                     tokens_in=out.tokens_in,
                     tokens_out=out.tokens_out,
+                    cost_usd=step_cost,
                 )
-            )
-            agent_literal = cast(
-                Literal["router", "search", "analyst", "research", "strategy"], n.agent
             )
             trace_steps.append(TraceStep(agent=agent_literal, ms=ms, detail=detail))
             yield ("step_done", {"agent": n.agent, "ms": ms, "detail": detail})
@@ -472,7 +485,7 @@ async def execute_analysis_run(
             f"PLACEHOLDERS: {json.dumps(placeholders)}\n"
             f"CITATIONS: {json.dumps(list(citations.keys()))}"
         )
-        nar, _, _ = await llm.complete_json(
+        nar, n_in, n_out = await llm.complete_json(
             model=analyst_model,
             system_prompt=(
                 "Write a 1-2 sentence factual answer using only "
@@ -481,6 +494,7 @@ async def execute_analysis_run(
             user_prompt=nar_prompt,
             schema=GroundedNarrative,
         )
+        total_cost_usd += compute_cost_usd(analyst_model, n_in, n_out)
         grounding_failures: list[str] = []
 
         async def _reprompt(err: str) -> str:
@@ -551,9 +565,10 @@ async def execute_analysis_run(
     final_blocks.extend(exhibits)
     if brief_block is not None:
         final_blocks.append(brief_block)
+    total_cost_usd = round(total_cost_usd, 6)
     final_blocks.append(CaveatsBlock(type="caveats", items=caveats_items))
     final_blocks.append(
-        TraceBlock(type="trace", steps=trace_steps, total_ms=total_ms, cost_usd=0.0)
+        TraceBlock(type="trace", steps=trace_steps, total_ms=total_ms, cost_usd=total_cost_usd)
     )
 
     validate_block_order(final_blocks)
@@ -577,6 +592,7 @@ async def execute_analysis_run(
         if r is not None:
             r.status = "done"
             r.latency_ms = total_ms
+            r.cost_usd = total_cost_usd
         db.commit()
 
     yield ("done", {"message_id": str(assistant_msg_id)})

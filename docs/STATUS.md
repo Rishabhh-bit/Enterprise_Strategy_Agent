@@ -19,7 +19,7 @@ Honest status per task (`Done` / `Partial` / `Not started`). A task is `Done` on
 | P1.3 Wire full DAG into chat (G4) | Done | [docs/proof/P1.3.md](proof/P1.3.md) (Search/Research/Analyst/Strategy DAG wired, stub branch removed, `dag.spec.ts` exports PDF & PPTX from UI) |
 | P1.4 Ground every number (G3) | Done | [docs/proof/P1.4.md](proof/P1.4.md) (`BriefOption` grounding + `Assumption` tag, reject/retry/fallback, 200-run number audit = 0 violations) |
 | P1.5 Real embeddings and reranking | Done | [docs/proof/P1.5.md](proof/P1.5.md) (`FakeEmbeddingProvider` in `tests/support/`, `embedding_model` migration `0007`, live Ollama `nomic-embed-text` 60-question recall@5 >= 85% passed) |
-| P1.6 Real cost metering (G6) | Not started | `Run.cost_usd` writes `0.0` |
+| P1.6 Real cost metering (G6) | Done | [docs/proof/P1.6.md](proof/P1.6.md) (`RunStep.cost_usd`, `Run.cost_usd`, `TraceBlock.cost_usd`, 429 ceiling with upgrade link) |
 | P1.7 Strategy quality | Not started | — |
 
 ## Phase 2: Data Layer
