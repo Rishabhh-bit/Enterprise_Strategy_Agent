@@ -59,6 +59,12 @@ class FileSummary(BaseModel):
     bytes: int
     status: str
     error: str | None
+    row_count: int | None = None
+    col_count: int | None = None
+    page_count: int | None = None
+    content_sha256: str | None = None
+    version: int = 1
+    source_kind: str = "tabular"
     created_at: datetime
 
 
@@ -190,6 +196,12 @@ def complete_upload(
         bytes=f.bytes,
         status=f.status,
         error=f.error,
+        row_count=f.row_count,
+        col_count=f.col_count,
+        page_count=f.page_count,
+        content_sha256=f.content_sha256,
+        version=f.version,
+        source_kind=f.source_kind,
         created_at=f.created_at,
     )
 
@@ -211,6 +223,12 @@ def list_files(
             bytes=f.bytes,
             status=f.status,
             error=f.error,
+            row_count=f.row_count,
+            col_count=f.col_count,
+            page_count=f.page_count,
+            content_sha256=f.content_sha256,
+            version=f.version,
+            source_kind=f.source_kind,
             created_at=f.created_at,
         )
         for f in rows
@@ -237,6 +255,12 @@ def get_file(
         bytes=f.bytes,
         status=f.status,
         error=f.error,
+        row_count=f.row_count,
+        col_count=f.col_count,
+        page_count=f.page_count,
+        content_sha256=f.content_sha256,
+        version=f.version,
+        source_kind=f.source_kind,
         created_at=f.created_at,
         profile=[
             ColumnProfileOut(

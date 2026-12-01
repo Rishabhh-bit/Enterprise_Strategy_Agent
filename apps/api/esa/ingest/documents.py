@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import tempfile
 import uuid
 from dataclasses import dataclass
@@ -125,6 +126,7 @@ def ingest_document_file(
         with tempfile.TemporaryDirectory() as tmpdir:
             local_path = Path(tmpdir) / Path(original_name).name
             s3.download_file(settings.s3_bucket, storage_path, str(local_path))
+            sha256 = hashlib.sha256(local_path.read_bytes()).hexdigest()
 
             pages = parse_document(local_path, original_name)
             specs = chunk_pages(pages)
@@ -153,6 +155,9 @@ def ingest_document_file(
                         acl_groups=groups,
                     )
                 )
+            f.page_count = max((p[0] for p in pages), default=1)
+            f.content_sha256 = sha256
+            f.source_kind = "document"
             f.status = "ready"
             f.error = None
             db.commit()

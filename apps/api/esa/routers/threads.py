@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from esa.auth import CurrentUser, get_current_user
 from esa.db import SessionLocal, get_db, set_tenant_context
 from esa.limits import check_run_limits
-from esa.models import File, Message, Run, TableProfile, Thread
+from esa.models import File, Message, Run, Thread
 from esa.orchestrator.executor import execute_analysis_run
 
 router = APIRouter(tags=["threads"])
@@ -122,16 +122,14 @@ def thread_suggestions(
     sources: list[dict[str, object]] = []
     suggestions: list[str] = []
     for f in ready_files:
-        profs = db.scalars(
-            select(TableProfile).where(
-                TableProfile.tenant_id == user.tenant_id, TableProfile.file_id == f.id
-            )
-        ).all()
         sources.append(
             {
                 "id": str(f.id),
                 "name": f.name,
-                "row_count": len(profs),
+                "row_count": f.row_count if f.row_count is not None else (f.page_count or 0),
+                "col_count": f.col_count,
+                "page_count": f.page_count,
+                "source_kind": f.source_kind,
                 "updated_at": f.created_at.strftime("%Y-%m-%d %H:%M"),
             }
         )

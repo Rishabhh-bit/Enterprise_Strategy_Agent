@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 import tempfile
@@ -199,6 +200,7 @@ def ingest_tabular_file(file_id: uuid.UUID, tenant_id: uuid.UUID) -> None:
             tmp = Path(tmpdir)
             raw_path = tmp / Path(original_name).name
             s3.download_file(settings.s3_bucket, storage_path, str(raw_path))
+            sha256 = hashlib.sha256(raw_path.read_bytes()).hexdigest()
 
             table = read_tabular_to_arrow(raw_path, original_name)
             profiles = profile_arrow_table(table)
@@ -230,6 +232,10 @@ def ingest_tabular_file(file_id: uuid.UUID, tenant_id: uuid.UUID) -> None:
                     )
                 )
             f.parquet_path = parquet_key
+            f.row_count = int(table.num_rows)
+            f.col_count = int(table.num_columns)
+            f.content_sha256 = sha256
+            f.source_kind = "tabular"
             f.status = "ready"
             f.error = None
             db.commit()
