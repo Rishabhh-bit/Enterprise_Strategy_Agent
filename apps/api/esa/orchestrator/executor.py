@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, Literal, cast
 
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from esa.agents.analyst import AnalystAgent, ExecutedResult
 from esa.agents.base import AgentOutput, RunContext
@@ -33,7 +33,18 @@ from esa.db import SessionLocal, set_tenant_context
 from esa.grounding import ground_with_retry
 from esa.llm import get_llm_client, model_for_role
 from esa.llm.pricing import compute_cost_usd
-from esa.models import Chunk, Dataset, File, Message, Result, Run, RunStep, TableProfile, Tenant
+from esa.models import (
+    Chunk,
+    Dataset,
+    File,
+    Message,
+    Result,
+    Run,
+    RunStep,
+    TableProfile,
+    Tenant,
+    Thread,
+)
 from esa.orchestrator.dag import DagCancelledError, run_dag
 from esa.orchestrator.graphs import build_graph
 from esa.orchestrator.memory import build_thread_history_summary
@@ -43,6 +54,10 @@ from esa.orchestrator.router import route_question
 class GroundedNarrative(BaseModel):
     text: str
     cites: list[str] = []
+
+
+class AutoThreadTitle(BaseModel):
+    title: str
 
 
 def _table_alias(filename: str) -> str:
@@ -587,6 +602,28 @@ async def execute_analysis_run(
     for b in final_blocks:
         yield ("block", b.model_dump())
 
+    auto_title: str | None = None
+    try:
+        router_model = model_for_role("router")
+        if router_model:
+            t_out, _, _ = await llm.complete_json(
+                model=router_model,
+                system_prompt=(
+                    "Return a concise 3-6 word title for this analysis thread. "
+                    "No punctuation at the end."
+                ),
+                user_prompt=f"Question: {question}\nAnswer: {answer_block.text[:300]}",
+                schema=AutoThreadTitle,
+            )
+            cleaned = t_out.title.strip().rstrip(".!?")
+            if cleaned:
+                auto_title = cleaned[:80]
+    except Exception:
+        auto_title = None
+    if not auto_title and question.strip():
+        words = question.strip().rstrip("?.!").split()
+        auto_title = " ".join(words[:6])[:80]
+
     assistant_msg_id = uuid.uuid4()
     with SessionLocal() as db:
         set_tenant_context(db, tenant_id)
@@ -600,6 +637,11 @@ async def execute_analysis_run(
                 citations={k: v.model_dump() for k, v in citations.items()},
             )
         )
+        thread_obj = db.scalars(select(Thread).where(Thread.id == thread_id)).first()
+        if thread_obj is not None:
+            if auto_title and thread_obj.title in ("New thread", "", question.strip()[:60]):
+                thread_obj.title = auto_title
+            thread_obj.updated_at = func.now()
         r = db.scalars(select(Run).where(Run.id == run_id)).first()
         if r is not None:
             r.status = "done"

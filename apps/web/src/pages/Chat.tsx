@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Block, Citation, Message } from '../../../../packages/schema/blocks.ts';
 import Composer from '../components/Composer.tsx';
 import Turn, { Question } from '../components/blocks/Turn.tsx';
@@ -10,9 +10,11 @@ import {
   buildAssistantMessage,
   cancelRun,
   createThread,
+  getThread,
   postMessage,
   subscribeRunEvents,
   type StreamStep,
+  type ThreadDetail,
 } from '../lib/runs.ts';
 
 interface SuggestionsResponse {
@@ -30,7 +32,9 @@ interface TurnItem {
 const Chat = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const [threadId, setThreadId] = useState<string | null>(null);
+  const qc = useQueryClient();
+  const { threadId: routeThreadId } = useParams<{ threadId?: string }>();
+  const [threadId, setThreadId] = useState<string | null>(routeThreadId ?? null);
   const [turns, setTurns] = useState<TurnItem[]>([]);
   const [activeQuestion, setActiveQuestion] = useState<string | null>(null);
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
@@ -39,6 +43,7 @@ const Chat = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [prefill, setPrefill] = useState<string | undefined>(undefined);
   const unsubRef = useRef<(() => void) | null>(null);
+  const skipNextLoadRef = useRef<string | null>(null);
 
   const { data: workspace } = useQuery<SuggestionsResponse>({
     queryKey: ['threads', 'suggestions'],
@@ -46,45 +51,15 @@ const Chat = () => {
     retry: false,
   });
 
-  useEffect(() => {
-    return () => {
-      unsubRef.current?.();
-    };
-  }, []);
-
-  const isFixture = new URLSearchParams(location.search).get('fixture') === '1';
-  if (isFixture) {
-    return (
-      <Turn
-        question="What drove Q3 churn?"
-        timestamp="10:14"
-        message={fullMessageFixture as unknown as Message}
-      />
-    );
-  }
-
-  const handleSend = async (text: string) => {
-    setErrorMsg(null);
-    setActiveQuestion(text);
-    setSteps([]);
-    setPartialBlocks([]);
-
-    try {
-      let tid = threadId;
-      if (!tid) {
-        const created = await createThread(text.slice(0, 60));
-        tid = created.id;
-        setThreadId(tid);
-      }
-
-      const { run_id } = await postMessage(tid, text);
-      setActiveRunId(run_id);
-
+  const attachToRun = useCallback(
+    (runId: string, tid: string, questionText: string) => {
+      setActiveRunId(runId);
+      setActiveQuestion(questionText);
       const streamedBlocks: Block[] = [];
       const streamedCitations: Record<string, Citation> = {};
 
       unsubRef.current?.();
-      unsubRef.current = subscribeRunEvents(run_id, {
+      unsubRef.current = subscribeRunEvents(runId, {
         onStepStart: (agent, label) => {
           setSteps((prev) => [...prev, { agent, label, status: 'running' }]);
         },
@@ -118,18 +93,119 @@ const Chat = () => {
           const ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           setTurns((prev) => [
             ...prev,
-            { id: messageId, question: text, timestamp: ts, message: msg },
+            { id: messageId, question: questionText, timestamp: ts, message: msg },
           ]);
           setActiveRunId(null);
           setActiveQuestion(null);
           setSteps([]);
           setPartialBlocks([]);
+          qc.invalidateQueries({ queryKey: ['threads'] });
         },
         onError: (message) => {
           setErrorMsg(message);
           setActiveRunId(null);
         },
       });
+    },
+    [qc]
+  );
+
+  useEffect(() => {
+    if (routeThreadId && skipNextLoadRef.current === routeThreadId) {
+      skipNextLoadRef.current = null;
+      return;
+    }
+    unsubRef.current?.();
+    setActiveRunId(null);
+    setActiveQuestion(null);
+    setSteps([]);
+    setPartialBlocks([]);
+    setErrorMsg(null);
+
+    if (!routeThreadId) {
+      setThreadId(null);
+      setTurns([]);
+      return;
+    }
+
+    setThreadId(routeThreadId);
+    let cancelled = false;
+    getThread(routeThreadId)
+      .then((detail: ThreadDetail) => {
+        if (cancelled) return;
+        const reconstructed: TurnItem[] = [];
+        let pendingQ = '';
+        let pendingTs = '';
+        for (const m of detail.messages) {
+          if (m.role === 'user') {
+            const first = m.blocks[0] as { text?: string } | undefined;
+            pendingQ = first?.text ?? '';
+            pendingTs = new Date(m.created_at).toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+            });
+          } else if (m.role === 'assistant') {
+            reconstructed.push({
+              id: m.id,
+              question: pendingQ,
+              timestamp: pendingTs,
+              message: buildAssistantMessage(m.id, m.thread_id, m.blocks, m.citations),
+            });
+            pendingQ = '';
+          }
+        }
+        setTurns(reconstructed);
+        if (detail.active_run_id && pendingQ) {
+          attachToRun(detail.active_run_id, routeThreadId, pendingQ);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setErrorMsg('Failed to load thread.');
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [routeThreadId, attachToRun]);
+
+  useEffect(() => {
+    return () => {
+      unsubRef.current?.();
+    };
+  }, []);
+
+  const isFixture = new URLSearchParams(location.search).get('fixture') === '1';
+  if (isFixture) {
+    return (
+      <Turn
+        question="What drove Q3 churn?"
+        timestamp="10:14"
+        message={fullMessageFixture as unknown as Message}
+      />
+    );
+  }
+
+  const handleSend = async (text: string) => {
+    setErrorMsg(null);
+    setActiveQuestion(text);
+    setSteps([]);
+    setPartialBlocks([]);
+
+    try {
+      let tid = routeThreadId ?? null;
+      if (!tid) {
+        const created = await createThread(text.slice(0, 60));
+        tid = created.id;
+        setThreadId(tid);
+        qc.invalidateQueries({ queryKey: ['threads'] });
+        skipNextLoadRef.current = tid;
+        navigate(`/chat/${tid}`, { replace: true });
+      }
+
+      const { run_id } = await postMessage(tid, text);
+      attachToRun(run_id, tid, text);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Request failed.');
       setActiveRunId(null);

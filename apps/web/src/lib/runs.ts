@@ -28,6 +28,25 @@ export interface StreamStep {
   detail?: string;
 }
 
+export async function listThreads(): Promise<ThreadSummary[]> {
+  return apiFetch<ThreadSummary[]>('/threads');
+}
+
+export async function getThread(threadId: string): Promise<ThreadDetail> {
+  return apiFetch<ThreadDetail>(`/threads/${threadId}`);
+}
+
+export async function renameThread(threadId: string, title: string): Promise<ThreadSummary> {
+  return apiFetch<ThreadSummary>(`/threads/${threadId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ title }),
+  });
+}
+
+export async function deleteThread(threadId: string): Promise<void> {
+  await apiFetch<{ ok: boolean }>(`/threads/${threadId}`, { method: 'DELETE' });
+}
+
 export async function createThread(title: string): Promise<ThreadSummary> {
   return apiFetch<ThreadSummary>('/threads', {
     method: 'POST',
