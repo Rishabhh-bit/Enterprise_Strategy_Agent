@@ -14,6 +14,7 @@ export default defineConfig({
       '/threads': API_TARGET,
       '/runs': API_TARGET,
       '/files': API_TARGET,
+      '/datasets': API_TARGET,
       '/results': API_TARGET,
       '/citations': API_TARGET,
       '/briefs': API_TARGET,

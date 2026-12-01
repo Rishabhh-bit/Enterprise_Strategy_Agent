@@ -33,7 +33,7 @@ from esa.db import SessionLocal, set_tenant_context
 from esa.grounding import ground_with_retry
 from esa.llm import get_llm_client, model_for_role
 from esa.llm.pricing import compute_cost_usd
-from esa.models import Chunk, File, Message, Result, Run, RunStep, TableProfile, Tenant
+from esa.models import Chunk, Dataset, File, Message, Result, Run, RunStep, TableProfile, Tenant
 from esa.orchestrator.dag import DagCancelledError, run_dag
 from esa.orchestrator.graphs import build_graph
 from esa.orchestrator.memory import build_thread_history_summary
@@ -81,6 +81,12 @@ async def execute_analysis_run(
         if tenant_row and tenant_row.workspace_context:
             workspace_context = tenant_row.workspace_context[:500]
         set_tenant_context(db, tenant_id)
+        datasets = db.scalars(
+            select(Dataset).where(Dataset.tenant_id == tenant_id)
+        ).all()
+        alias_by_file_id = {
+            ds.current_file_id: ds.alias for ds in datasets if ds.current_file_id is not None
+        }
         files = db.scalars(
             select(File).where(File.tenant_id == tenant_id, File.status == "ready")
         ).all()
@@ -90,7 +96,7 @@ async def execute_analysis_run(
             if not f.parquet_path:
                 has_documents = True
                 continue
-            alias = _table_alias(f.name)
+            alias = alias_by_file_id.get(f.id) or _table_alias(f.name)
             s3_parquet_keys[alias] = f.parquet_path
             profs = db.scalars(
                 select(TableProfile).where(
@@ -106,6 +112,7 @@ async def execute_analysis_run(
                     "min_value": p.min_value,
                     "max_value": p.max_value,
                     "is_pii": p.is_pii,
+                    "description": p.description,
                 }
                 for p in profs
             ]

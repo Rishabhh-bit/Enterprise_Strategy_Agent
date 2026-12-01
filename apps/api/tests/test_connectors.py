@@ -1,9 +1,10 @@
 import uuid
 
 from esa.config import get_settings
-from esa.connectors.gdrive import GoogleDriveConnector, MockDriveClient
+from esa.connectors.gdrive import GoogleDriveConnector
 from esa.connectors.s3 import S3Connector
 from esa.storage import ensure_bucket, get_s3_client
+from tests.support.fake_drive import FakeDriveClient
 
 
 def test_s3_connector_with_permission_mapping() -> None:
@@ -33,7 +34,7 @@ def test_s3_connector_with_permission_mapping() -> None:
 
 
 def test_gdrive_connector_mock_and_permissions() -> None:
-    mock_client = MockDriveClient(
+    mock_client = FakeDriveClient(
         files={
             "f1": (
                 {

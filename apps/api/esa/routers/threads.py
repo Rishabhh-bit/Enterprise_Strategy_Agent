@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from esa.auth import CurrentUser, get_current_user
 from esa.db import SessionLocal, get_db, set_tenant_context
 from esa.limits import check_run_limits
-from esa.models import File, Message, Run, TableProfile, Thread
+from esa.models import Dataset, File, Message, Run, Thread
 from esa.orchestrator.executor import execute_analysis_run
 
 router = APIRouter(tags=["threads"])
@@ -122,26 +122,36 @@ def thread_suggestions(
     sources: list[dict[str, object]] = []
     suggestions: list[str] = []
     for f in ready_files:
-        profs = db.scalars(
-            select(TableProfile).where(
-                TableProfile.tenant_id == user.tenant_id, TableProfile.file_id == f.id
-            )
-        ).all()
         sources.append(
             {
                 "id": str(f.id),
                 "name": f.name,
-                "row_count": len(profs),
+                "row_count": f.row_count if f.row_count is not None else (f.page_count or 0),
+                "col_count": f.col_count,
+                "page_count": f.page_count,
+                "source_kind": f.source_kind,
                 "updated_at": f.created_at.strftime("%Y-%m-%d %H:%M"),
             }
         )
-    if ready_files:
-        suggestions = [
-            "What was overall churn in Q3 2026?",
-            "What is total MRR by segment?",
-            "How many accounts are on each plan?",
-        ]
-    return {"sources": list(sources), "suggestions": list(suggestions)}
+    datasets = db.scalars(
+        select(Dataset)
+        .where(Dataset.tenant_id == user.tenant_id)
+        .order_by(desc(Dataset.updated_at))
+    ).all()
+    seen_suggestions: set[str] = set()
+    for ds in datasets:
+        for s in ds.suggestions or []:
+            if s not in seen_suggestions:
+                seen_suggestions.add(s)
+                suggestions.append(s)
+            if len(suggestions) >= 3:
+                break
+        if len(suggestions) >= 3:
+            break
+    if not suggestions and ready_files:
+        for f in ready_files[:3]:
+            suggestions.append(f"Summarize key findings and metrics from {f.name}.")
+    return {"sources": list(sources), "suggestions": list(suggestions[:3])}
 
 
 @router.get("/threads/{thread_id}", response_model=ThreadDetailOut)

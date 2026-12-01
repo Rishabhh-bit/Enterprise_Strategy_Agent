@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import tempfile
 import uuid
 from dataclasses import dataclass
@@ -10,6 +11,7 @@ from pypdf import PdfReader
 from sqlalchemy import delete, select
 
 from esa.config import get_settings
+from esa.datasets import register_dataset_for_file
 from esa.db import SessionLocal, set_tenant_context
 from esa.embeddings import get_embedding_provider
 from esa.models import Chunk, File
@@ -125,6 +127,7 @@ def ingest_document_file(
         with tempfile.TemporaryDirectory() as tmpdir:
             local_path = Path(tmpdir) / Path(original_name).name
             s3.download_file(settings.s3_bucket, storage_path, str(local_path))
+            sha256 = hashlib.sha256(local_path.read_bytes()).hexdigest()
 
             pages = parse_document(local_path, original_name)
             specs = chunk_pages(pages)
@@ -153,8 +156,15 @@ def ingest_document_file(
                         acl_groups=groups,
                     )
                 )
+            f.page_count = max((p[0] for p in pages), default=1)
+            f.content_sha256 = sha256
+            f.source_kind = "document"
             f.status = "ready"
             f.error = None
+            reg = register_dataset_for_file(db, tenant_id, f)
+            if reg.get("duplicate"):
+                f.status = "duplicate"
+                f.error = str(reg["message"])
             db.commit()
     except Exception as exc:
         with SessionLocal() as db:
