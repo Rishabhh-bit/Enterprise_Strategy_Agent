@@ -1,11 +1,13 @@
+import process from 'node:process'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-const API_TARGET = 'http://127.0.0.1:8000'
+const API_TARGET = process.env.API_TARGET || 'http://127.0.0.1:8000'
 
 export default defineConfig({
   plugins: [react()],
   server: {
+    hmr: process.env.PLAYWRIGHT ? false : undefined,
     proxy: {
       '/auth': API_TARGET,
       '/me': API_TARGET,

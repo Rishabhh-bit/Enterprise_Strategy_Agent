@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
+from esa.config import get_settings
 from esa.observability import observability_middleware, render_prometheus_metrics
 from esa.routers.admin import router as admin_router
 from esa.routers.auth import router as auth_router
@@ -14,7 +15,7 @@ app = FastAPI(title="Enterprise Strategy Agent API", version="0.1.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=get_settings().allowed_cors_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

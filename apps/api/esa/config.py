@@ -23,8 +23,15 @@ class Settings(BaseSettings):
 
     esa_jwt_secret: str = "dev-insecure-secret-change-in-prod"
     esa_env: str = "dev"
+    esa_cors_origins: str = "http://localhost:5173"
 
     embedding_dim: int = 1024
+
+    def allowed_cors_origins(self) -> list[str]:
+        origins = [o.strip() for o in self.esa_cors_origins.split(",") if o.strip()]
+        if self.esa_env == "test" and "http://localhost:5174" not in origins:
+            origins.append("http://localhost:5174")
+        return origins
 
 
 @lru_cache
