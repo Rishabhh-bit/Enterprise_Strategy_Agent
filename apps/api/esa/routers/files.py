@@ -277,6 +277,9 @@ def get_file_passage(
     page: int = Query(default=1, ge=1),
 ) -> dict[str, Any]:
     set_tenant_context(db, user.tenant_id)
+    f = db.scalars(select(File).where(File.id == file_id, File.tenant_id == user.tenant_id)).first()
+    if f is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
     chunks = db.scalars(
         select(Chunk)
         .where(

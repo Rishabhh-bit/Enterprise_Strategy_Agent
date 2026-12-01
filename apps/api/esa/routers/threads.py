@@ -116,12 +116,18 @@ def thread_suggestions(
 ) -> dict[str, list[object]]:
     set_tenant_context(db, user.tenant_id)
     ready_files = db.scalars(
-        select(File).where(File.status == "ready").order_by(desc(File.created_at))
+        select(File)
+        .where(File.tenant_id == user.tenant_id, File.status == "ready")
+        .order_by(desc(File.created_at))
     ).all()
     sources: list[dict[str, object]] = []
     suggestions: list[str] = []
     for f in ready_files:
-        profs = db.scalars(select(TableProfile).where(TableProfile.file_id == f.id)).all()
+        profs = db.scalars(
+            select(TableProfile).where(
+                TableProfile.tenant_id == user.tenant_id, TableProfile.file_id == f.id
+            )
+        ).all()
         sources.append(
             {
                 "id": str(f.id),

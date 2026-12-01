@@ -113,6 +113,7 @@ async def execute_analysis_run(
         db.add(
             RunStep(
                 id=uuid.uuid4(),
+                tenant_id=tenant_id,
                 run_id=run_id,
                 agent="router",
                 input={"question": question},
@@ -220,6 +221,7 @@ async def execute_analysis_run(
         db.add(
             RunStep(
                 id=uuid.uuid4(),
+                tenant_id=tenant_id,
                 run_id=run_id,
                 agent="analyst",
                 input={"question": question, "tables": list(schemas.keys())},
@@ -286,6 +288,7 @@ async def execute_analysis_run(
             db.add(
                 RunStep(
                     id=uuid.uuid4(),
+                    tenant_id=tenant_id,
                     run_id=run_id,
                     agent="grounding",
                     input={"initial_text": nar.text},

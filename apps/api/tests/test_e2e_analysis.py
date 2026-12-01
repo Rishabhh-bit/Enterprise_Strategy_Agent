@@ -92,6 +92,7 @@ def test_e2e_upload_csv_ask_question_and_trace_results() -> None:
 
         # Verify run_steps logged
         with SessionLocal() as db:
+            set_tenant_context(db, tenant_id)
             steps = db.scalars(select(RunStep).where(RunStep.run_id == uuid.UUID(run_id))).all()
             agents = {s.agent for s in steps}
             assert {"router", "analyst"}.issubset(agents)

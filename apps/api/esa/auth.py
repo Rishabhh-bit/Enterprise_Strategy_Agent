@@ -10,7 +10,7 @@ import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from fastapi import Depends, HTTPException, Request, Response, status
-from sqlalchemy import desc, select
+from sqlalchemy import desc, select, text
 from sqlalchemy.orm import Session
 
 from esa.config import get_settings
@@ -262,6 +262,7 @@ def get_or_create_dev_user(
     mode: str | None = None,
 ) -> User:
     provider = get_dev_provider()
+    db.execute(text("SELECT set_config('app.login_email', :email, true)"), {"email": email})
     existing = db.scalars(select(User).where(User.email == email)).first()
     if existing is not None:
         if mode == "signup":

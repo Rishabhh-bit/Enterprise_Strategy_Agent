@@ -219,6 +219,7 @@ def ingest_tabular_file(file_id: uuid.UUID, tenant_id: uuid.UUID) -> None:
                 db.add(
                     TableProfile(
                         file_id=file_id,
+                        tenant_id=tenant_id,
                         column_name=prof["column_name"],
                         dtype=prof["dtype"],
                         null_rate=prof["null_rate"],

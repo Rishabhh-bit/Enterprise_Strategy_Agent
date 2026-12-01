@@ -30,29 +30,30 @@ def test_rls_tenant_isolation() -> None:
             ]
         )
         db.flush()
-        db.add_all(
-            [
-                User(
-                    id=user_a,
-                    tenant_id=tenant_a,
-                    email=f"a-{tenant_a}@example.com",
-                    role="Owner",
-                ),
-                User(
-                    id=user_b,
-                    tenant_id=tenant_b,
-                    email=f"b-{tenant_b}@example.com",
-                    role="Owner",
-                ),
-            ]
+        set_tenant_context(db, tenant_a)
+        db.add(
+            User(
+                id=user_a,
+                tenant_id=tenant_a,
+                email=f"a-{tenant_a}@example.com",
+                role="Owner",
+            )
         )
         db.flush()
-        db.add_all(
-            [
-                Thread(id=thread_a, tenant_id=tenant_a, user_id=user_a, title="Secret A"),
-                Thread(id=thread_b, tenant_id=tenant_b, user_id=user_b, title="Secret B"),
-            ]
+        db.add(Thread(id=thread_a, tenant_id=tenant_a, user_id=user_a, title="Secret A"))
+        db.flush()
+
+        set_tenant_context(db, tenant_b)
+        db.add(
+            User(
+                id=user_b,
+                tenant_id=tenant_b,
+                email=f"b-{tenant_b}@example.com",
+                role="Owner",
+            )
         )
+        db.flush()
+        db.add(Thread(id=thread_b, tenant_id=tenant_b, user_id=user_b, title="Secret B"))
         db.commit()
 
     try:

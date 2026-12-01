@@ -18,20 +18,22 @@ TEST_BUCKET = "esa-test"
 def _admin_db_url() -> str:
     if explicit := os.environ.get("ESA_TEST_ADMIN_URL"):
         return explicit
-    base = os.environ.get("DATABASE_URL", "postgresql+psycopg://esa:esa@localhost:5432/esa")
-    prefix = base.rsplit("/", 1)[0]
-    return f"{prefix}/postgres"
+    return "postgresql+psycopg://esa_migrator:esa_migrator@localhost:5432/postgres"
 
 
-def _test_db_url() -> str:
-    base = os.environ.get("DATABASE_URL", "postgresql+psycopg://esa:esa@localhost:5432/esa")
-    prefix = base.rsplit("/", 1)[0]
-    return f"{prefix}/{TEST_DB_NAME}"
+def _migrator_test_db_url() -> str:
+    if explicit := os.environ.get("ESA_TEST_MIGRATOR_URL"):
+        return explicit
+    return f"postgresql+psycopg://esa_migrator:esa_migrator@localhost:5432/{TEST_DB_NAME}"
+
+
+def _app_test_db_url() -> str:
+    return f"postgresql+psycopg://esa_app:esa_app@localhost:5432/{TEST_DB_NAME}"
 
 
 # Configure test environment before any `esa` module is imported by tests.
 os.environ["ESA_ENV"] = "test"
-os.environ["DATABASE_URL"] = _test_db_url()
+os.environ["DATABASE_URL"] = _app_test_db_url()
 os.environ["S3_BUCKET"] = TEST_BUCKET
 
 
@@ -96,8 +98,14 @@ def isolated_test_env() -> Generator[None, None, None]:
 
     alembic_cfg = Config(str(API_DIR / "alembic.ini"))
     alembic_cfg.set_main_option("script_location", str(API_DIR / "alembic"))
-    alembic_cfg.set_main_option("sqlalchemy.url", os.environ["DATABASE_URL"])
+    migrator_url = _migrator_test_db_url()
+    app_url = _app_test_db_url()
+    os.environ["DATABASE_URL"] = migrator_url
+    get_settings.cache_clear()
+    alembic_cfg.set_main_option("sqlalchemy.url", migrator_url)
     command.upgrade(alembic_cfg, "head")
+    os.environ["DATABASE_URL"] = app_url
+    get_settings.cache_clear()
 
     ensure_bucket()
     try:

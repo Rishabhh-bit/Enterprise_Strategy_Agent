@@ -1,7 +1,11 @@
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from esa.config import get_settings
+from esa.db import verify_non_superuser_db_role
 from esa.observability import observability_middleware, render_prometheus_metrics
 from esa.routers.admin import router as admin_router
 from esa.routers.auth import router as auth_router
@@ -11,7 +15,14 @@ from esa.routers.results import router as results_router
 from esa.routers.threads import router as threads_router
 from esa.routers.watches import router as watches_router
 
-app = FastAPI(title="Enterprise Strategy Agent API", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
+    verify_non_superuser_db_role()
+    yield
+
+
+app = FastAPI(title="Enterprise Strategy Agent API", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

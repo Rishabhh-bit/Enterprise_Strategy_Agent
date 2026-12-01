@@ -12,10 +12,16 @@ sys.path.insert(0, str(API_DIR))
 TEST_DB_NAME = "esa_test"
 TEST_BUCKET = "esa-test"
 
-base_db = os.environ.get("DATABASE_URL", "postgresql+psycopg://esa:esa@localhost:5432/esa")
-prefix = base_db.rsplit("/", 1)[0]
+MIGRATOR_ADMIN_URL = os.environ.get(
+    "ESA_TEST_ADMIN_URL", "postgresql+psycopg://esa_migrator:esa_migrator@localhost:5432/postgres"
+)
+MIGRATOR_DB_URL = os.environ.get(
+    "ESA_TEST_MIGRATOR_URL", f"postgresql+psycopg://esa_migrator:esa_migrator@localhost:5432/{TEST_DB_NAME}"
+)
+APP_DB_URL = f"postgresql+psycopg://esa_app:esa_app@localhost:5432/{TEST_DB_NAME}"
+
 os.environ["ESA_ENV"] = "test"
-os.environ["DATABASE_URL"] = f"{prefix}/{TEST_DB_NAME}"
+os.environ["DATABASE_URL"] = APP_DB_URL
 os.environ["S3_BUCKET"] = TEST_BUCKET
 os.environ["ESA_CORS_ORIGINS"] = "http://localhost:5174"
 
@@ -25,9 +31,10 @@ from botocore.exceptions import ClientError  # noqa: E402
 from sqlalchemy import create_engine, text  # noqa: E402
 import uvicorn  # noqa: E402
 
+from esa.config import get_settings  # noqa: E402
 from esa.storage import ensure_bucket, get_s3_client  # noqa: E402
 
-admin_url = os.environ.get("ESA_TEST_ADMIN_URL", f"{prefix}/postgres")
+admin_url = MIGRATOR_ADMIN_URL
 
 
 def _recreate_db() -> None:
@@ -79,8 +86,12 @@ def main() -> None:
     _recreate_db()
     cfg = Config(str(API_DIR / "alembic.ini"))
     cfg.set_main_option("script_location", str(API_DIR / "alembic"))
-    cfg.set_main_option("sqlalchemy.url", os.environ["DATABASE_URL"])
+    os.environ["DATABASE_URL"] = MIGRATOR_DB_URL
+    get_settings.cache_clear()
+    cfg.set_main_option("sqlalchemy.url", MIGRATOR_DB_URL)
     command.upgrade(cfg, "head")
+    os.environ["DATABASE_URL"] = APP_DB_URL
+    get_settings.cache_clear()
     ensure_bucket()
 
     sys.path.insert(0, str(ROOT / "scripts"))
