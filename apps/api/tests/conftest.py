@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from collections.abc import Generator
 from pathlib import Path
 
@@ -11,6 +12,8 @@ from botocore.exceptions import ClientError
 from sqlalchemy import create_engine, text
 
 API_DIR = Path(__file__).resolve().parents[1]
+if str(API_DIR) not in sys.path:
+    sys.path.insert(0, str(API_DIR))
 TEST_DB_NAME = "esa_test"
 TEST_BUCKET = "esa-test"
 
@@ -90,9 +93,12 @@ def _delete_test_bucket(bucket: str) -> None:
 def isolated_test_env() -> Generator[None, None, None]:
     from esa.config import get_settings
     from esa.db import engine
+    from esa.llm import set_test_llm_client
     from esa.storage import ensure_bucket
+    from tests.support.fake_llm import FakeLLMClient
 
     get_settings.cache_clear()
+    set_test_llm_client(FakeLLMClient())
     admin_url = _admin_db_url()
     _recreate_test_database(admin_url)
 

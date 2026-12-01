@@ -96,7 +96,10 @@ def main() -> None:
 
     sys.path.insert(0, str(ROOT / "scripts"))
     from seed_demo import seed_demo  # noqa: E402
+    from esa.llm import set_test_llm_client  # noqa: E402
+    from tests.support.fake_llm import FakeLLMClient  # noqa: E402
 
+    set_test_llm_client(FakeLLMClient())
     seed_demo()
 
     def _handle_sig(signum: int, _frame: object) -> None:

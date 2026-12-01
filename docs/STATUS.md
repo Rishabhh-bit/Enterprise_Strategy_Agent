@@ -14,7 +14,7 @@ Honest status per task (`Done` / `Partial` / `Not started`). A task is `Done` on
 ## Phase 1: Make the Brain Real
 | Task | Status | Notes |
 |---|---|---|
-| P1.1 LLM layer (`anthropic`, `openai_compatible`, move stub to `tests/support/`) | Not started | Stub is still in `esa/llm/` |
+| P1.1 LLM layer (`anthropic`, `openai_compatible`, move stub to `tests/support/`) | Partial | [docs/proof/P1.1.md](proof/P1.1.md) (providers, pricing, backoff, `FakeLLMClient` in `tests/support/`, boot guard pass; live smoke test pending API key or local Ollama) |
 | P1.2 Text-to-SQL pipeline (Analyst v2) | Not started | — |
 | P1.3 Wire full DAG into chat (G4) | Not started | `executor.py` currently runs Analyst only with `has_documents=False` |
 | P1.4 Ground every number (G3) | Partial | `grounding.py` covers narrative text; `BriefOption` fields not yet grounded |
