@@ -6,7 +6,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel
-from sqlalchemy import desc, select
+from sqlalchemy import delete, desc, select
 from sqlalchemy.orm import Session
 
 from esa.auth import CurrentUser, append_audit_log, get_current_user, require_role
@@ -497,6 +497,8 @@ def delete_file(
     if f.parquet_path:
         delete_object(f.parquet_path)
 
+    db.execute(delete(Chunk).where(Chunk.file_id == file_id))
+    db.execute(delete(Dataset).where(Dataset.current_file_id == file_id))
     append_audit_log(
         db=db,
         tenant_id=user.tenant_id,

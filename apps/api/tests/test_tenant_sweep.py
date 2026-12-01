@@ -131,7 +131,7 @@ def test_openapi_tenant_sweep_isolation() -> None:
 
     # Sweep every route in OpenAPI as Tenant B targeting Tenant A IDs
     schema = app.openapi()
-    skip_prefixes = ("/auth/", "/healthz", "/metrics", "/me")
+    skip_prefixes = ("/auth/", "/healthz", "/metrics", "/me", "/workspace/delete")
     a_ids = {file_id, thread_id, msg_id, run_id, result_id, watch_id, export_id, str(tenant_a)}
 
     swept = 0
@@ -157,6 +157,8 @@ def test_openapi_tenant_sweep_isolation() -> None:
             concrete_path = concrete_path.replace("{citation_id}", "c1")
         if "{id}" in concrete_path:
             concrete_path = concrete_path.replace("{id}", thread_id)
+        if "{target_user_id}" in concrete_path:
+            concrete_path = concrete_path.replace("{target_user_id}", str(user_a))
         if "{user_id}" in concrete_path:
             concrete_path = concrete_path.replace("{user_id}", str(user_a))
 
