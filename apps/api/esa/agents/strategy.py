@@ -55,12 +55,14 @@ class StrategyAgent:
         passages = inputs.get("passages", [])
         findings = inputs.get("findings", [])
         allowed_cites: set[str] = set(inputs.get("allowed_cites", []))
+        workspace_context = str(inputs.get("workspace_context", "") or "")[:500]
 
         placeholders = [
             f"{rid}.{field}" for rid, res in results.items() for field in res.scalars
         ]
         prompt = (
             f"QUESTION: {question}\n"
+            f"WORKSPACE_CONTEXT: {workspace_context}\n"
             f"PLACEHOLDERS: {json.dumps(placeholders)}\n"
             f"ALLOWED_CITES: {json.dumps(sorted(allowed_cites))}\n"
             f"PASSAGES_COUNT: {len(passages)}\n"

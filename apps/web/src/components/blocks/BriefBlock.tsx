@@ -77,7 +77,16 @@ const BriefBlock = ({ block }: Props) => (
       <div className="brief-section-title">Would change if</div>
       <ul className="brief-list">
         {block.flips_if.map((f, i) => (
-          <li key={i}>{f}</li>
+          <li key={i} style={{ display: 'flex', justifyContent: 'space-between', gap: 'var(--s2)', alignItems: 'center' }}>
+            <span>{f}</span>
+            <a
+              href={`/watches?question=${encodeURIComponent(f)}`}
+              className="mono"
+              style={{ fontSize: '12px', whiteSpace: 'nowrap' }}
+            >
+              Create watch
+            </a>
+          </li>
         ))}
       </ul>
     </div>

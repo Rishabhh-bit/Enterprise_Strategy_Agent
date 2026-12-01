@@ -49,6 +49,7 @@ class BriefOption(BaseModel):
     effect: str
     cost: str
     time_to_impact: str
+    cites: list[str] = []
     assumption: bool = False
     basis: str | None = None
 

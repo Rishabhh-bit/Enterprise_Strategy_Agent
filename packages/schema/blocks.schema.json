@@ -112,6 +112,14 @@
           "default": null,
           "title": "Basis"
         },
+        "cites": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Cites",
+          "type": "array"
+        },
         "cost": {
           "title": "Cost",
           "type": "string"

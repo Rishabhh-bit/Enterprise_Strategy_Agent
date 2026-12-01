@@ -2,7 +2,7 @@ import uuid
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
@@ -33,7 +33,8 @@ class RoleChangeRequest(BaseModel):
 
 
 class WorkspacePatch(BaseModel):
-    name: str
+    name: str | None = None
+    workspace_context: str | None = Field(default=None, max_length=500)
 
 
 @router.get("/admin/audit")
@@ -137,7 +138,12 @@ def get_workspace(
     tenant = db.scalars(select(Tenant).where(Tenant.id == user.tenant_id)).first()
     if tenant is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Workspace not found")
-    return {"id": str(tenant.id), "name": tenant.name, "plan": tenant.plan}
+    return {
+        "id": str(tenant.id),
+        "name": tenant.name,
+        "plan": tenant.plan,
+        "workspace_context": tenant.workspace_context or "",
+    }
 
 
 @router.patch("/workspace")
@@ -149,7 +155,10 @@ def update_workspace(
     tenant = db.scalars(select(Tenant).where(Tenant.id == user.tenant_id)).first()
     if tenant is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Workspace not found")
-    tenant.name = body.name.strip() or tenant.name
+    if body.name is not None and body.name.strip():
+        tenant.name = body.name.strip()
+    if body.workspace_context is not None:
+        tenant.workspace_context = body.workspace_context.strip()[:500]
     append_audit_log(
         db=db,
         tenant_id=user.tenant_id,
@@ -158,4 +167,9 @@ def update_workspace(
         target=f"tenant:{tenant.id}",
     )
     db.commit()
-    return {"id": str(tenant.id), "name": tenant.name, "plan": tenant.plan}
+    return {
+        "id": str(tenant.id),
+        "name": tenant.name,
+        "plan": tenant.plan,
+        "workspace_context": tenant.workspace_context or "",
+    }

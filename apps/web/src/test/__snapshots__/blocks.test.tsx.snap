@@ -162,8 +162,19 @@ exports[`Ledger block components > renders BriefBlock fixture 1`] = `
       <ul
         class="brief-list"
       >
-        <li>
-          Mid-Market logo churn exceeds 5.5% in October, warranting targeted renewal incentives.
+        <li
+          style="display: flex; justify-content: space-between; gap: var(--s2); align-items: center;"
+        >
+          <span>
+            Mid-Market logo churn exceeds 5.5% in October, warranting targeted renewal incentives.
+          </span>
+          <a
+            class="mono"
+            href="/watches?question=Mid-Market%20logo%20churn%20exceeds%205.5%25%20in%20October%2C%20warranting%20targeted%20renewal%20incentives."
+            style="font-size: 12px; white-space: nowrap;"
+          >
+            Create watch
+          </a>
         </li>
       </ul>
     </div>
@@ -628,8 +639,19 @@ exports[`Ledger block components > renders full message fixture in order 1`] = `
         <ul
           class="brief-list"
         >
-          <li>
-            Mid-Market logo churn exceeds 5.5% in October.
+          <li
+            style="display: flex; justify-content: space-between; gap: var(--s2); align-items: center;"
+          >
+            <span>
+              Mid-Market logo churn exceeds 5.5% in October.
+            </span>
+            <a
+              class="mono"
+              href="/watches?question=Mid-Market%20logo%20churn%20exceeds%205.5%25%20in%20October."
+              style="font-size: 12px; white-space: nowrap;"
+            >
+              Create watch
+            </a>
           </li>
         </ul>
       </div>

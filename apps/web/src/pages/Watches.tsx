@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../lib/api.ts';
 import { TrashIcon } from '../ui/icons.tsx';
 
@@ -14,7 +15,8 @@ interface WatchItem {
 
 const Watches = () => {
   const qc = useQueryClient();
-  const [question, setQuestion] = useState('');
+  const [searchParams] = useSearchParams();
+  const [question, setQuestion] = useState(() => searchParams.get('question') || '');
   const [field, setField] = useState('overall_churn_pct');
   const [value, setValue] = useState('5.0');
 

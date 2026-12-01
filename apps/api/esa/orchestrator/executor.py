@@ -33,7 +33,7 @@ from esa.db import SessionLocal, set_tenant_context
 from esa.grounding import ground_with_retry
 from esa.llm import get_llm_client, model_for_role
 from esa.llm.pricing import compute_cost_usd
-from esa.models import Chunk, File, Message, Result, Run, RunStep, TableProfile
+from esa.models import Chunk, File, Message, Result, Run, RunStep, TableProfile, Tenant
 from esa.orchestrator.dag import DagCancelledError, run_dag
 from esa.orchestrator.graphs import build_graph
 from esa.orchestrator.memory import build_thread_history_summary
@@ -73,9 +73,13 @@ async def execute_analysis_run(
     s3_parquet_keys: dict[str, str] = {}
     scoped_ids = {str(fid) for fid in scope.get("file_ids", [])}
     has_documents = False
+    workspace_context = ""
 
     with SessionLocal() as db:
         history_summary = build_thread_history_summary(db, tenant_id, thread_id)
+        tenant_row = db.scalars(select(Tenant).where(Tenant.id == tenant_id)).first()
+        if tenant_row and tenant_row.workspace_context:
+            workspace_context = tenant_row.workspace_context[:500]
         set_tenant_context(db, tenant_id)
         files = db.scalars(
             select(File).where(File.tenant_id == tenant_id, File.status == "ready")
@@ -354,6 +358,7 @@ async def execute_analysis_run(
                 "passages": passages,
                 "findings": findings,
                 "allowed_cites": allowed_cites,
+                "workspace_context": workspace_context,
             },
         )
         node_timings["strategy"] = int((time.perf_counter() - t0) * 1000)
