@@ -33,6 +33,9 @@ class Settings(BaseSettings):
 
     esa_billing_enabled: bool = False
     esa_use_arq_ingest: bool = False
+    esa_clamav_enabled: bool = False
+    esa_clamav_host: str = "localhost"
+    esa_clamav_port: int = 3310
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
 
