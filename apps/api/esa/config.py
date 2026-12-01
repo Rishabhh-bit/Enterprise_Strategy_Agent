@@ -1,0 +1,84 @@
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+DEFAULT_JWT_SECRET = "dev-insecure-secret-change-in-prod"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    database_url: str = "postgresql+psycopg://esa_app:esa_app@localhost:5432/esa"
+    redis_url: str = "redis://localhost:6379/0"
+    s3_endpoint: str = "http://localhost:9000"
+    s3_bucket: str = "esa-files"
+    s3_access_key: str = "minioadmin"
+    s3_secret_key: str = "minioadmin"
+
+    esa_llm_provider: str = "stub"
+    esa_llm_api_key: str = ""
+    esa_model_router: str = ""
+    esa_model_analyst: str = ""
+    esa_model_strategy: str = ""
+    esa_model_research: str = ""
+    esa_embedding_model: str = ""
+
+    esa_jwt_secret: str = DEFAULT_JWT_SECRET
+    esa_env: Literal["dev", "test", "prod"] = "dev"
+    esa_cookie_secure: bool = True
+    esa_cors_origins: str = "http://localhost:5173"
+
+    esa_billing_enabled: bool = False
+    stripe_secret_key: str = ""
+    stripe_webhook_secret: str = ""
+
+    embedding_dim: int = 1024
+
+    def allowed_cors_origins(self) -> list[str]:
+        origins = [o.strip() for o in self.esa_cors_origins.split(",") if o.strip()]
+        if self.esa_env == "test" and "http://localhost:5174" not in origins:
+            origins.append("http://localhost:5174")
+        return origins
+
+    @model_validator(mode="after")
+    def validate_prod_settings(self) -> "Settings":
+        if self.esa_env != "prod":
+            return self
+
+        if (
+            self.esa_jwt_secret == DEFAULT_JWT_SECRET
+            or len(self.esa_jwt_secret.encode("utf-8")) < 32
+        ):
+            raise ValueError(
+                "ESA_ENV=prod requires ESA_JWT_SECRET to be at least 32 bytes and not the default."
+            )
+        if self.s3_access_key == "minioadmin" or self.s3_secret_key == "minioadmin":
+            raise ValueError(
+                "ESA_ENV=prod refuses default MinIO credentials (S3_ACCESS_KEY / S3_SECRET_KEY)."
+            )
+        if not self.esa_llm_provider or self.esa_llm_provider == "stub" or not self.esa_llm_api_key:
+            raise ValueError(
+                "ESA_ENV=prod requires a real ESA_LLM_PROVIDER (not 'stub') and ESA_LLM_API_KEY."
+            )
+        if not self.esa_cookie_secure:
+            raise ValueError("ESA_ENV=prod requires ESA_COOKIE_SECURE=true.")
+        origins = [o.strip() for o in self.esa_cors_origins.split(",") if o.strip()]
+        if not origins or any(o == "*" for o in origins):
+            raise ValueError(
+                "ESA_ENV=prod requires ESA_CORS_ORIGINS to be an explicit allow-list without '*'."
+            )
+        if self.esa_billing_enabled and (
+            not self.stripe_secret_key or not self.stripe_webhook_secret
+        ):
+            raise ValueError(
+                "ESA_ENV=prod with ESA_BILLING_ENABLED=true requires "
+                "STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET."
+            )
+        return self
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

@@ -1,0 +1,58 @@
+# ESA Product Status (`docs/STATUS.md`)
+
+Honest status per task (`Done` / `Partial` / `Not started`). A task is `Done` only when its `docs/proof/<task-id>.md` exists with exact commands and raw unedited output.
+
+## Phase 0: Stop the Bleeding
+| Task | Status | Proof / Notes |
+|---|---|---|
+| P0.1 Test isolation | Done | [docs/proof/P0.1.md](proof/P0.1.md) (`esa_test` DB + `esa-test` bucket, dev DB unchanged across 2 full runs) |
+| P0.2 Tenant isolation & RLS (G1) | Done | [docs/proof/P0.2.md](proof/P0.2.md) (`esa_app` non-superuser role, `relforcerowsecurity=t` on all 12 tenant tables, OpenAPI sweep) |
+| P0.3 Production boot guards | Done | [docs/proof/P0.3.md](proof/P0.3.md) (`ESA_ENV=prod` rejects default JWT/S3, stub LLM, insecure cookies, wildcard CORS, missing Stripe keys) |
+| P0.4 Remove demo creds & mode-less signup | Done | [docs/proof/P0.4.md](proof/P0.4.md) (`/auth/login` sign-in only, `/auth/signup` separate, no `demo-password` in `dist/`) |
+| P0.5 Repo hygiene | Done | [docs/proof/P0.5.md](proof/P0.5.md) (`.vite/` & `test-results/` removed, `STATUS.md` & `README.md` updated, clean clone verified) |
+
+## Phase 1: Make the Brain Real
+| Task | Status | Notes |
+|---|---|---|
+| P1.1 LLM layer (`anthropic`, `openai_compatible`, move stub to `tests/support/`) | Not started | Stub is still in `esa/llm/` |
+| P1.2 Text-to-SQL pipeline (Analyst v2) | Not started | — |
+| P1.3 Wire full DAG into chat (G4) | Not started | `executor.py` currently runs Analyst only with `has_documents=False` |
+| P1.4 Ground every number (G3) | Partial | `grounding.py` covers narrative text; `BriefOption` fields not yet grounded |
+| P1.5 Real embeddings and reranking | Not started | — |
+| P1.6 Real cost metering (G6) | Not started | `Run.cost_usd` writes `0.0` |
+| P1.7 Strategy quality | Not started | — |
+
+## Phase 2: Data Layer
+| Task | Status | Notes |
+|---|---|---|
+| P2.1–P2.8 | Not started | — |
+
+## Phase 3: Durable Runs
+| Task | Status | Notes |
+|---|---|---|
+| P3.1–P3.4 | Not started | Runs currently execute inside SSE request |
+
+## Phase 4: Accounts for Real Customers
+| Task | Status | Notes |
+|---|---|---|
+| P4.1–P4.8 | Not started | — |
+
+## Phase 5: Billing and Plans
+| Task | Status | Notes |
+|---|---|---|
+| P5.1–P5.4 | Not started | — |
+
+## Phase 6: Product Experience
+| Task | Status | Notes |
+|---|---|---|
+| P6.1–P6.10 | Not started | Ledger shell/blocks exist; marketing/landing, demo, datasets, visual QA pending |
+
+## Phase 7: Ship It
+| Task | Status | Notes |
+|---|---|---|
+| P7.1–P7.9 | Not started | — |
+
+## Phase 8: Legal and Trust
+| Task | Status | Notes |
+|---|---|---|
+| P8.1–P8.4 | Not started | — |

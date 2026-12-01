@@ -1,0 +1,239 @@
+- id: q01_churn_q3_overall
+  question: "What was overall churn in Q3 2026?"
+  files: [accounts, churn_events]
+  expect:
+    scalars: {overall_churn_pct: 5.0}
+    tolerance: 0.05
+    must_cite: query
+
+- id: q02_churn_q3_count
+  question: "How many accounts churned in Q3 2026?"
+  files: [accounts, churn_events]
+  expect:
+    scalars: {churned_accounts: 5}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q03_churn_q3_segment
+  question: "What was Q3 2026 churn by segment?"
+  files: [accounts, churn_events]
+  expect:
+    scalars: {top_churn_pct: 7.5}
+    tolerance: 0.05
+    must_cite: query
+
+- id: q04_churn_by_month
+  question: "Show churn events by month."
+  files: [churn_events]
+  expect:
+    scalars: {total_churned: 5}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q05_total_mrr
+  question: "What is total MRR across all accounts?"
+  files: [accounts]
+  expect:
+    scalars: {total_mrr: 88000}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q06_total_arr
+  question: "What is total ARR?"
+  files: [accounts]
+  expect:
+    scalars: {total_arr: 1056000}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q07_avg_mrr
+  question: "What is the average MRR per account?"
+  files: [accounts]
+  expect:
+    scalars: {avg_mrr: 880.0}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q08_total_accounts
+  question: "How many accounts are there in total?"
+  files: [accounts]
+  expect:
+    scalars: {account_count: 100}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q09_accounts_by_segment
+  question: "How many accounts are in each segment?"
+  files: [accounts]
+  expect:
+    scalars: {total_accounts: 100}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q10_accounts_by_plan
+  question: "How many accounts are on each plan?"
+  files: [accounts]
+  expect:
+    scalars: {total_accounts: 100}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q11_mrr_by_segment
+  question: "What is total MRR by segment?"
+  files: [accounts]
+  expect:
+    scalars: {total_mrr: 88000}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q12_arr_by_segment
+  question: "What is total ARR by segment?"
+  files: [accounts]
+  expect:
+    scalars: {total_arr: 1056000}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q13_avg_mrr_by_plan
+  question: "What is average MRR by plan?"
+  files: [accounts]
+  expect:
+    scalars: {max_avg_mrr: 2400.0}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q14_avg_active_seats
+  question: "What is average active seats by month?"
+  files: [monthly_usage]
+  expect:
+    scalars: {avg_active_seats: 17.0}
+    tolerance: 0.05
+    must_cite: query
+
+- id: q15_pricing_max
+  question: "Show pricing table by plan."
+  files: [pricing]
+  expect:
+    scalars: {max_price: 2400}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q16_sum_mrr
+  question: "Compute the sum of MRR for all accounts."
+  files: [accounts]
+  expect:
+    scalars: {total_mrr: 88000}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q17_q3_churn_rate
+  question: "Calculate Q3 churn rate."
+  files: [accounts, churn_events]
+  expect:
+    scalars: {overall_churn_pct: 5.0}
+    tolerance: 0.05
+    must_cite: query
+
+- id: q18_q3_churn_segment_rate
+  question: "Break down Q3 churn by segment."
+  files: [accounts, churn_events]
+  expect:
+    scalars: {top_churn_pct: 7.5}
+    tolerance: 0.05
+    must_cite: query
+
+- id: q19_monthly_churn_trend
+  question: "Plot monthly churn trend."
+  files: [churn_events]
+  expect:
+    scalars: {total_churned: 5}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q20_usage_trend
+  question: "Plot monthly usage of active seats."
+  files: [monthly_usage]
+  expect:
+    scalars: {avg_active_seats: 17.0}
+    tolerance: 0.05
+    must_cite: query
+
+- id: q21_account_count_check
+  question: "What is the total accounts count?"
+  files: [accounts]
+  expect:
+    scalars: {account_count: 100}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q22_arr_check
+  question: "Calculate current ARR."
+  files: [accounts]
+  expect:
+    scalars: {total_arr: 1056000}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q23_avg_mrr_check
+  question: "Compute avg MRR across accounts."
+  files: [accounts]
+  expect:
+    scalars: {avg_mrr: 880.0}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q24_segment_mrr_chart
+  question: "Chart total MRR by segment."
+  files: [accounts]
+  expect:
+    scalars: {total_mrr: 88000}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q25_segment_arr_chart
+  question: "Chart ARR by segment."
+  files: [accounts]
+  expect:
+    scalars: {total_arr: 1056000}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q26_plan_accounts_chart
+  question: "How many accounts per plan?"
+  files: [accounts]
+  expect:
+    scalars: {total_accounts: 100}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q27_segment_accounts_chart
+  question: "How many accounts per segment?"
+  files: [accounts]
+  expect:
+    scalars: {total_accounts: 100}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q28_pricing_tiers
+  question: "List pricing tiers and monthly price."
+  files: [pricing]
+  expect:
+    scalars: {max_price: 2400}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q29_plan_avg_mrr
+  question: "Compare avg MRR by plan."
+  files: [accounts]
+  expect:
+    scalars: {max_avg_mrr: 2400.0}
+    tolerance: 0.01
+    must_cite: query
+
+- id: q30_q3_churn_summary
+  question: "Summarize Q3 2026 churned accounts."
+  files: [accounts, churn_events]
+  expect:
+    scalars: {churned_accounts: 5}
+    tolerance: 0.01
+    must_cite: query

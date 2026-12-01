@@ -1,0 +1,95 @@
+.ledger-composer {
+  position: relative;
+  margin-top: var(--s5);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: var(--s3);
+  max-width: var(--measure);
+}
+
+.ledger-composer.drag-over {
+  border-color: var(--accent);
+}
+
+.composer-textarea {
+  width: 100%;
+  border: none;
+  background: transparent;
+  resize: none;
+  padding: 0;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.5;
+  min-height: 44px;
+  max-height: 200px;
+}
+
+.composer-textarea:focus-visible {
+  outline: none;
+}
+
+.composer-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: var(--s2);
+  padding-top: var(--s2);
+  border-top: 1px solid var(--rule);
+  gap: var(--s2);
+}
+
+.composer-hint {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.composer-popover {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  margin-bottom: var(--s2);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: var(--s2);
+  min-width: 240px;
+  z-index: 15;
+}
+
+.composer-popover-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  padding: var(--s1) var(--s2);
+  font-size: 13px;
+}
+
+.composer-popover-item:hover {
+  background: var(--paper);
+}
+
+.stream-trace {
+  padding: var(--s4) 0;
+  border-bottom: 1px solid var(--rule);
+  max-width: var(--measure);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+}
+
+.stream-trace-line {
+  display: grid;
+  grid-template-columns: 90px 1fr 70px;
+  gap: var(--s2);
+  font-family: var(--font-num);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.stream-trace-ms {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

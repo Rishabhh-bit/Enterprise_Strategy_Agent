@@ -1,0 +1,33 @@
+{
+  "type": "brief",
+  "decision": "Select Q4 Mid-Market retention intervention.",
+  "options": [
+    {
+      "name": "Proactive CSM outreach",
+      "effect": "-0.8pp churn",
+      "cost": "$45,000",
+      "time_to_impact": "30 days"
+    },
+    {
+      "name": "Usage-gated renewal discount",
+      "effect": "-1.1pp churn",
+      "cost": "$120,000",
+      "time_to_impact": "60 days"
+    }
+  ],
+  "recommendation": "Proactive CSM outreach",
+  "reasoning": [
+    "Delivers faster payback within Q4 without eroding ACV.",
+    "Targets the 38 Mid-Market accounts showing a 25% drop in weekly active seats."
+  ],
+  "risks": [
+    "CSM capacity is constrained to 15 accounts per week without temporary reallocation."
+  ],
+  "flips_if": [
+    "Mid-Market logo churn exceeds 5.5% in October, warranting targeted renewal incentives."
+  ],
+  "next_30_days": [
+    "Assign the top 38 at-risk Mid-Market accounts to senior CSMs.",
+    "Review weekly activation recovery on November 15."
+  ]
+}

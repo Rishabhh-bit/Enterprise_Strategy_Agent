@@ -1,0 +1,6 @@
+- id: mt_churn_drill_midmarket
+  turns:
+    - question: "What was overall churn in Q3 2026?"
+      expect_contains: "5.0"
+    - question: "drill into Mid-Market"
+      expect_contains: "7.5"

@@ -1,0 +1,29 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.6.9
+    hooks:
+      - id: ruff
+        args: [--fix]
+        files: ^apps/api/
+      - id: ruff-format
+        files: ^apps/api/
+  - repo: local
+    hooks:
+      - id: web-lint
+        name: web eslint
+        entry: bash -c 'cd apps/web && npm run lint'
+        language: system
+        pass_filenames: false
+        files: ^apps/web/
+      - id: web-typecheck
+        name: web tsc
+        entry: bash -c 'cd apps/web && npx tsc --noEmit'
+        language: system
+        pass_filenames: false
+        files: ^apps/web/
+      - id: api-mypy
+        name: api mypy
+        entry: bash -c 'cd apps/api && .venv/bin/mypy esa'
+        language: system
+        pass_filenames: false
+        files: ^apps/api/

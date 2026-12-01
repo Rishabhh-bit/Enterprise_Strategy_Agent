@@ -1,0 +1,520 @@
+{
+  "$defs": {
+    "AnswerBlock": {
+      "properties": {
+        "cites": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Cites",
+          "type": "array"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "type": {
+          "const": "answer",
+          "default": "answer",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "AnswerBlock",
+      "type": "object"
+    },
+    "BriefBlock": {
+      "properties": {
+        "decision": {
+          "title": "Decision",
+          "type": "string"
+        },
+        "flips_if": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Flips If",
+          "type": "array"
+        },
+        "next_30_days": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Next 30 Days",
+          "type": "array"
+        },
+        "options": {
+          "items": {
+            "$ref": "#/$defs/BriefOption"
+          },
+          "maxItems": 4,
+          "minItems": 2,
+          "title": "Options",
+          "type": "array"
+        },
+        "reasoning": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasoning",
+          "type": "array"
+        },
+        "recommendation": {
+          "title": "Recommendation",
+          "type": "string"
+        },
+        "risks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Risks",
+          "type": "array"
+        },
+        "type": {
+          "const": "brief",
+          "default": "brief",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "decision",
+        "options",
+        "recommendation",
+        "reasoning",
+        "risks",
+        "flips_if",
+        "next_30_days"
+      ],
+      "title": "BriefBlock",
+      "type": "object"
+    },
+    "BriefOption": {
+      "properties": {
+        "cost": {
+          "title": "Cost",
+          "type": "string"
+        },
+        "effect": {
+          "title": "Effect",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "time_to_impact": {
+          "title": "Time To Impact",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "effect",
+        "cost",
+        "time_to_impact"
+      ],
+      "title": "BriefOption",
+      "type": "object"
+    },
+    "CaveatsBlock": {
+      "properties": {
+        "items": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Items",
+          "type": "array"
+        },
+        "type": {
+          "const": "caveats",
+          "default": "caveats",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "CaveatsBlock",
+      "type": "object"
+    },
+    "Citation": {
+      "properties": {
+        "file_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "File Id"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "query",
+            "passage",
+            "external"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page"
+        },
+        "result_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Result Id"
+        },
+        "retrieved_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retrieved At"
+        },
+        "row_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row Count"
+        },
+        "span": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Span"
+        },
+        "sql": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sql"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Url"
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "title": "Citation",
+      "type": "object"
+    },
+    "ExhibitBlock": {
+      "properties": {
+        "caption": {
+          "title": "Caption",
+          "type": "string"
+        },
+        "encoding": {
+          "additionalProperties": true,
+          "title": "Encoding",
+          "type": "object"
+        },
+        "kind": {
+          "enum": [
+            "line",
+            "bar",
+            "pie",
+            "scatter",
+            "heatmap",
+            "funnel",
+            "waterfall",
+            "table"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "result_id": {
+          "title": "Result Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "exhibit",
+          "default": "exhibit",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "result_id",
+        "encoding",
+        "caption"
+      ],
+      "title": "ExhibitBlock",
+      "type": "object"
+    },
+    "FigureItem": {
+      "properties": {
+        "delta": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Delta"
+        },
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "title": "FigureItem",
+      "type": "object"
+    },
+    "FiguresBlock": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/FigureItem"
+          },
+          "maxItems": 4,
+          "minItems": 2,
+          "title": "Items",
+          "type": "array"
+        },
+        "type": {
+          "const": "figures",
+          "default": "figures",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "FiguresBlock",
+      "type": "object"
+    },
+    "TraceBlock": {
+      "properties": {
+        "cost_usd": {
+          "title": "Cost Usd",
+          "type": "number"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/TraceStep"
+          },
+          "title": "Steps",
+          "type": "array"
+        },
+        "total_ms": {
+          "title": "Total Ms",
+          "type": "integer"
+        },
+        "type": {
+          "const": "trace",
+          "default": "trace",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "steps",
+        "total_ms",
+        "cost_usd"
+      ],
+      "title": "TraceBlock",
+      "type": "object"
+    },
+    "TraceStep": {
+      "properties": {
+        "agent": {
+          "enum": [
+            "router",
+            "search",
+            "analyst",
+            "research",
+            "strategy"
+          ],
+          "title": "Agent",
+          "type": "string"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        },
+        "ms": {
+          "title": "Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "agent",
+        "ms",
+        "detail"
+      ],
+      "title": "TraceStep",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "blocks": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "answer": "#/$defs/AnswerBlock",
+            "brief": "#/$defs/BriefBlock",
+            "caveats": "#/$defs/CaveatsBlock",
+            "exhibit": "#/$defs/ExhibitBlock",
+            "figures": "#/$defs/FiguresBlock",
+            "trace": "#/$defs/TraceBlock"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/AnswerBlock"
+          },
+          {
+            "$ref": "#/$defs/FiguresBlock"
+          },
+          {
+            "$ref": "#/$defs/ExhibitBlock"
+          },
+          {
+            "$ref": "#/$defs/BriefBlock"
+          },
+          {
+            "$ref": "#/$defs/CaveatsBlock"
+          },
+          {
+            "$ref": "#/$defs/TraceBlock"
+          }
+        ]
+      },
+      "title": "Blocks",
+      "type": "array"
+    },
+    "citations": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Citation"
+      },
+      "default": {},
+      "title": "Citations",
+      "type": "object"
+    },
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "role": {
+      "enum": [
+        "user",
+        "assistant"
+      ],
+      "title": "Role",
+      "type": "string"
+    },
+    "thread_id": {
+      "title": "Thread Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "thread_id",
+    "role",
+    "blocks"
+  ],
+  "title": "Message",
+  "type": "object"
+}
