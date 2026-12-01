@@ -14,54 +14,47 @@ packages/
   schema/       Generated JSON Schema and TS types (source of truth: apps/api/esa/blocks.py)
 evals/
   golden/       YAML question sets for evaluation
-  run.py        Eval harness
 infra/
   compose.yaml  Postgres+pgvector, Redis, MinIO (local dev)
 docs/
-  PROGRESS.md   Build log
-  OPEN_QUESTIONS.md
+  STATUS.md     Honest task status (Done / Partial / Not started)
+  proof/        Command outputs and screenshots per task
 ```
 
 ## Prerequisites
 
-- Node.js 18+
+- Node.js 20+
 - Python 3.12+
-- Docker and Docker Compose
+- PostgreSQL 16+ with `pgvector`, Redis, and MinIO (or Docker / Homebrew)
 
-## Quick start
-
-```bash
-# Start infrastructure (Postgres, Redis, MinIO)
-make up
-
-# Run the API
-make api
-
-# Run the web app
-make web
-```
-
-### Web app only (no backend)
-
-```bash
-cd apps/web
-npm install
-npm run dev
-# Open http://localhost:5173
-```
-
-### Run tests
-
-```bash
-make test
-```
-
-## Environment
-
-Copy `.env.example` and fill in values:
+## Quick start (clean clone)
 
 ```bash
 cp .env.example .env
+
+# 1. Start Postgres+pgvector, Redis, MinIO
+make up
+
+# 2. Install API dependencies & run database migrations (as esa_migrator)
+python3.12 -m venv apps/api/.venv
+apps/api/.venv/bin/pip install -e "apps/api[dev]"
+make migrate
+
+# 3. Install web dependencies
+cd apps/web && npm ci && cd ../..
+
+# 4. Run API (terminal 1) and Web (terminal 2)
+make api
+make web
 ```
 
-See `.env.example` for all required variables.
+Open `http://localhost:5173`.
+
+## Running tests
+
+Tests run against an isolated `esa_test` database and `esa-test` MinIO bucket (`ESA_ENV=test`):
+
+```bash
+make test
+cd apps/web && npx playwright test
+```

@@ -6,6 +6,7 @@ __pycache__/
 venv/
 
 # Build output
+.vite/
 dist/
 build/
 *.egg-info/
@@ -26,6 +27,8 @@ build/
 Thumbs.db
 
 # Test & coverage
+apps/web/test-results/
+apps/web/playwright-report/
 coverage/
 htmlcov/
 .pytest_cache/
