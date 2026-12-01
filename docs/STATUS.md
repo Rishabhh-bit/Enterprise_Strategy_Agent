@@ -32,7 +32,7 @@ Honest status per task (`Done` / `Partial` / `Not started`). A task is `Done` on
 | P2.5 Upload hardening | Done | [docs/proof/P2.5.md](proof/P2.5.md) (`head_object`, magic bytes, ClamAV hook, plan quotas; 4/4 hardening tests passed) |
 | P2.6 Generated suggestions | Done | [docs/proof/P2.6.md](proof/P2.6.md) (DuckDB-verified dataset suggestions, `GET /threads/suggestions` dynamic) |
 | P2.7 Sources page per 5.3 | Done | [docs/proof/P2.7.md](proof/P2.7.md) (`GET /datasets`, `Preview`/`Describe`/`Replace`/`Delete`/`Retry`, 1440px & 390px light/dark screenshots) |
-| P2.8 | Not started | — |
+| P2.8 Remove mock connectors | Done | [docs/proof/P2.8.md](proof/P2.8.md) (`MockDriveClient` removed from product code, `FakeDriveClient` moved to `tests/support/`) |
 
 ## Phase 3: Durable Runs
 | Task | Status | Notes |
