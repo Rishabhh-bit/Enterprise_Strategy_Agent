@@ -26,4 +26,28 @@ test('upload 5 MB CSV to MinIO and transition uploaded -> processing -> ready', 
 
   await expect(page.getByText('saas_5mb.csv', { exact: true })).toBeVisible();
   await expect(page.getByText('ready', { exact: true })).toBeVisible({ timeout: 15000 });
+
+  // Preview and Describe your data flow
+  await page.getByRole('button', { name: 'Preview' }).first().click();
+  await expect(page.getByRole('heading', { name: /Profile: saas_5mb\.csv/ })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Describe' }).first().click();
+  await expect(page.getByRole('heading', { name: /Describe your data: saas_5mb\.csv/ })).toBeVisible();
+  const descInput = page.getByPlaceholder('Describe account_id in plain English');
+  await descInput.fill('Unique customer identifier');
+  await page.getByRole('button', { name: 'Save descriptions' }).click();
+  await expect(page.getByText(/Saved \d+ column descriptions\./)).toBeVisible();
+
+  // Capture 1440px and 390px light/dark screenshots per E6
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+  await page.screenshot({ path: '../../docs/screens/p27-sources-1440-light.png', fullPage: true });
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+  await page.screenshot({ path: '../../docs/screens/p27-sources-1440-dark.png', fullPage: true });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => document.documentElement.removeAttribute('data-theme'));
+  await page.screenshot({ path: '../../docs/screens/p27-sources-390-light.png', fullPage: true });
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+  await page.screenshot({ path: '../../docs/screens/p27-sources-390-dark.png', fullPage: true });
 });

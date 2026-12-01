@@ -279,9 +279,12 @@ def list_datasets(
         f.id: f
         for f in db.scalars(select(File).where(File.tenant_id == user.tenant_id)).all()
     }
+    seen_file_ids: set[uuid.UUID] = set()
     out: list[dict[str, Any]] = []
     for ds in datasets:
         f = files_by_id.get(ds.current_file_id) if ds.current_file_id else None
+        if f is not None:
+            seen_file_ids.add(f.id)
         out.append(
             {
                 "id": str(ds.id),
@@ -293,13 +296,47 @@ def list_datasets(
                 "page_count": f.page_count if f else None,
                 "bytes": f.bytes if f else 0,
                 "status": f.status if f else "missing",
+                "ingest_stage": f.ingest_stage if f else None,
+                "ingest_percent": f.ingest_percent if f else 0,
                 "error": f.error if f else None,
                 "version": f.version if f else 1,
                 "source_kind": f.source_kind if f else "tabular",
                 "updated_at": (f.created_at if f else ds.updated_at).isoformat(),
             }
         )
+    for f in sorted(files_by_id.values(), key=lambda x: x.created_at, reverse=True):
+        if f.id in seen_file_ids or f.status == "duplicate":
+            continue
+        out.append(
+            {
+                "id": f"file:{f.id}",
+                "alias": "",
+                "display_name": f.name,
+                "current_file_id": str(f.id),
+                "row_count": f.row_count,
+                "col_count": f.col_count,
+                "page_count": f.page_count,
+                "bytes": f.bytes,
+                "status": f.status,
+                "ingest_stage": f.ingest_stage,
+                "ingest_percent": f.ingest_percent,
+                "error": f.error,
+                "version": f.version,
+                "source_kind": f.source_kind,
+                "updated_at": f.created_at.isoformat(),
+            }
+        )
     return out
+
+
+@router.post("/files/{file_id}/retry", response_model=FileSummary)
+def retry_ingest(
+    file_id: uuid.UUID,
+    background_tasks: BackgroundTasks,
+    user: Annotated[CurrentUser, Depends(_require_writer)],
+    db: Annotated[Session, Depends(get_db)],
+) -> FileSummary:
+    return complete_upload(file_id=file_id, background_tasks=background_tasks, user=user, db=db)
 
 
 @router.get("/files", response_model=list[FileSummary])
