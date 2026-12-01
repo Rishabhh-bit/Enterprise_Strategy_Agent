@@ -3,12 +3,44 @@ from __future__ import annotations
 import re
 import uuid
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from esa.models import Dataset, File
+from esa.models import Dataset, File, TableProfile
+
+
+def detect_candidate_join_keys(
+    db: Session,
+    tenant_id: uuid.UUID,
+    file_id: uuid.UUID,
+    profiles: list[dict[str, Any]],
+) -> list[dict[str, str]]:
+    """Find candidate join keys by matching column names across tenant datasets."""
+    col_names = {str(p["column_name"]).lower(): str(p["column_name"]) for p in profiles}
+    other_profs = db.scalars(
+        select(TableProfile).where(
+            TableProfile.tenant_id == tenant_id,
+            TableProfile.file_id != file_id,
+        )
+    ).all()
+    candidates: list[dict[str, str]] = []
+    seen: set[tuple[str, str]] = set()
+    for op in other_profs:
+        low = op.column_name.lower()
+        if low in col_names and (low.endswith("_id") or low in ("id", "email", "segment", "plan")):
+            key = (col_names[low], str(op.file_id))
+            if key not in seen:
+                seen.add(key)
+                candidates.append(
+                    {
+                        "column": col_names[low],
+                        "target_file_id": str(op.file_id),
+                        "target_column": op.column_name,
+                    }
+                )
+    return candidates[:10]
 
 
 def sanitize_alias(filename: str) -> str:

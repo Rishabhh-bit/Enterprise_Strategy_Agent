@@ -112,6 +112,7 @@ async def execute_analysis_run(
                     "min_value": p.min_value,
                     "max_value": p.max_value,
                     "is_pii": p.is_pii,
+                    "description": p.description,
                 }
                 for p in profs
             ]

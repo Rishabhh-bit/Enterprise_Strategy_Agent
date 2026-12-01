@@ -78,6 +78,11 @@ class ColumnProfileOut(BaseModel):
     min_value: str | None
     max_value: str | None
     is_pii: bool
+    description: str | None = None
+
+
+class DictionaryPatchRequest(BaseModel):
+    descriptions: dict[str, str]
 
 
 class FileDetailOut(FileSummary):
@@ -318,10 +323,39 @@ def get_file(
                 min_value="[REDACTED]" if (p.is_pii and mask_pii) else p.min_value,
                 max_value="[REDACTED]" if (p.is_pii and mask_pii) else p.max_value,
                 is_pii=p.is_pii,
+                description=p.description,
             )
             for p in profiles
         ],
     )
+
+
+@router.patch("/files/{file_id}/dictionary")
+def update_file_dictionary(
+    file_id: uuid.UUID,
+    body: DictionaryPatchRequest,
+    user: Annotated[CurrentUser, Depends(_require_writer)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict[str, Any]:
+    set_tenant_context(db, user.tenant_id)
+    f = db.scalars(
+        select(File).where(File.id == file_id, File.tenant_id == user.tenant_id)
+    ).first()
+    if f is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="File not found")
+    profs = db.scalars(
+        select(TableProfile).where(
+            TableProfile.tenant_id == user.tenant_id,
+            TableProfile.file_id == file_id,
+        )
+    ).all()
+    updated = 0
+    for p in profs:
+        if p.column_name in body.descriptions:
+            p.description = body.descriptions[p.column_name].strip()[:500]
+            updated += 1
+    db.commit()
+    return {"file_id": str(file_id), "updated": updated}
 
 
 @router.get("/files/{file_id}/content")

@@ -191,6 +191,7 @@ class TableProfile(Base):
     min_value: Mapped[str | None] = mapped_column(Text, nullable=True)
     max_value: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_pii: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class Result(Base):
@@ -281,6 +282,7 @@ class Dataset(Base):
     current_file_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("files.id", ondelete="SET NULL"), nullable=True
     )
+    join_keys: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
