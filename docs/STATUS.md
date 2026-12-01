@@ -18,7 +18,7 @@ Honest status per task (`Done` / `Partial` / `Not started`). A task is `Done` on
 | P1.2 Text-to-SQL pipeline (Analyst v2) | Partial | [docs/proof/P1.2.md](proof/P1.2.md) (rich prompt, LIMIT 0 dry-run, 2-retry SQL fix, sanity checks, cannot_answer pass unit tests; Section 6 live eval pending model pull) |
 | P1.3 Wire full DAG into chat (G4) | Done | [docs/proof/P1.3.md](proof/P1.3.md) (Search/Research/Analyst/Strategy DAG wired, stub branch removed, `dag.spec.ts` exports PDF & PPTX from UI) |
 | P1.4 Ground every number (G3) | Done | [docs/proof/P1.4.md](proof/P1.4.md) (`BriefOption` grounding + `Assumption` tag, reject/retry/fallback, 200-run number audit = 0 violations) |
-| P1.5 Real embeddings and reranking | Not started | — |
+| P1.5 Real embeddings and reranking | Done | [docs/proof/P1.5.md](proof/P1.5.md) (`FakeEmbeddingProvider` in `tests/support/`, `embedding_model` migration `0007`, live Ollama `nomic-embed-text` 60-question recall@5 >= 85% passed) |
 | P1.6 Real cost metering (G6) | Not started | `Run.cost_usd` writes `0.0` |
 | P1.7 Strategy quality | Not started | — |
 

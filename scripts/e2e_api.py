@@ -96,10 +96,13 @@ def main() -> None:
 
     sys.path.insert(0, str(ROOT / "scripts"))
     from seed_demo import seed_demo  # noqa: E402
+    from esa.embeddings import set_test_embedding_provider  # noqa: E402
     from esa.llm import set_test_llm_client  # noqa: E402
+    from tests.support.fake_embeddings import FakeEmbeddingProvider  # noqa: E402
     from tests.support.fake_llm import FakeLLMClient  # noqa: E402
 
     set_test_llm_client(FakeLLMClient())
+    set_test_embedding_provider(FakeEmbeddingProvider(1024))
     seed_demo()
 
     def _handle_sig(signum: int, _frame: object) -> None:

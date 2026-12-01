@@ -205,6 +205,9 @@ class Chunk(Base):
     embedding: Mapped[list[float]] = mapped_column(
         Vector(get_settings().embedding_dim), nullable=False
     )
+    embedding_model: Mapped[str] = mapped_column(
+        String(128), nullable=False, default="text-embedding-3-small"
+    )
     acl_groups: Mapped[list[str]] = mapped_column(
         ARRAY(String), nullable=False, default=lambda: ["all"]
     )
