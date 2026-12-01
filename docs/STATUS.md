@@ -34,7 +34,8 @@ Honest status per task (`Done` / `Partial` / `Not started`). A task is `Done` on
 | Task | Status | Notes |
 |---|---|---|
 | P3.1 Run lifecycle (G5) | Done | [docs/proof/P3.1.md](proof/P3.1.md) (`run_events` + RLS, worker `execute_run_job`, SSE tails `Last-Event-ID`, DB cancel flag, `active_run_id`) |
-| P3.2–P3.4 | Not started | — |
+| P3.2 Limits | Done | [docs/proof/P3.2.md](proof/P3.2.md) (`check_run_limits` only on run creation, 30/hr per user, max 2 concurrent runs) |
+| P3.3–P3.4 | Not started | — |
 
 ## Phase 4: Accounts for Real Customers
 | Task | Status | Notes |

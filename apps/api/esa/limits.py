@@ -33,6 +33,7 @@ PLAN_STORAGE_LIMITS: dict[str, dict[str, int]] = {
 }
 
 USER_RUNS_PER_HOUR = 30
+USER_MAX_CONCURRENT_RUNS = 2
 
 
 def get_tenant_plan_storage_limits(db: Session, tenant_id: uuid.UUID) -> dict[str, int]:
@@ -82,7 +83,10 @@ def get_tenant_daily_cost(db: Session, tenant_id: uuid.UUID) -> float:
 
 
 def check_run_limits(
-    db: Session, tenant_id: uuid.UUID, estimated_cost_usd: float = 0.0
+    db: Session,
+    tenant_id: uuid.UUID,
+    user_id: uuid.UUID | None = None,
+    estimated_cost_usd: float = 0.0,
 ) -> None:
     tenant = db.scalars(select(Tenant).where(Tenant.id == tenant_id)).first()
     plan = tenant.plan if tenant else "free"
@@ -98,9 +102,11 @@ def check_run_limits(
         )
 
     hour_ago = datetime.now(UTC) - timedelta(hours=1)
+    user_filter = Run.user_id == user_id if user_id is not None else Run.tenant_id == tenant_id
     recent_runs = db.scalar(
         select(func.count(Run.id)).where(
             Run.tenant_id == tenant_id,
+            user_filter,
             Run.created_at >= hour_ago,
         )
     )
@@ -108,4 +114,20 @@ def check_run_limits(
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail=f"Rate limit exceeded: maximum {USER_RUNS_PER_HOUR} runs per hour.",
+        )
+
+    active_runs = db.scalar(
+        select(func.count(Run.id)).where(
+            Run.tenant_id == tenant_id,
+            user_filter,
+            Run.status.in_(("queued", "pending", "running")),
+        )
+    )
+    if int(active_runs or 0) >= USER_MAX_CONCURRENT_RUNS:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=(
+                f"Concurrency limit exceeded: maximum {USER_MAX_CONCURRENT_RUNS} "
+                "concurrent runs per user."
+            ),
         )

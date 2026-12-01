@@ -163,7 +163,6 @@ def get_thread(
     db: Annotated[Session, Depends(get_db)],
 ) -> ThreadDetailOut:
     set_tenant_context(db, user.tenant_id)
-    check_run_limits(db, user.tenant_id)
     thread = db.scalars(select(Thread).where(Thread.id == thread_id)).first()
     if thread is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Thread not found")
@@ -208,7 +207,6 @@ def update_thread(
     db: Annotated[Session, Depends(get_db)],
 ) -> ThreadOut:
     set_tenant_context(db, user.tenant_id)
-    check_run_limits(db, user.tenant_id)
     thread = db.scalars(select(Thread).where(Thread.id == thread_id)).first()
     if thread is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Thread not found")
@@ -230,7 +228,6 @@ def delete_thread(
     db: Annotated[Session, Depends(get_db)],
 ) -> dict[str, bool]:
     set_tenant_context(db, user.tenant_id)
-    check_run_limits(db, user.tenant_id)
     thread = db.scalars(select(Thread).where(Thread.id == thread_id)).first()
     if thread is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Thread not found")
@@ -248,7 +245,7 @@ def post_message(
     db: Annotated[Session, Depends(get_db)],
 ) -> RunCreatedOut:
     set_tenant_context(db, user.tenant_id)
-    check_run_limits(db, user.tenant_id)
+    check_run_limits(db, user.tenant_id, user_id=user.id)
     thread = db.scalars(select(Thread).where(Thread.id == thread_id)).first()
     if thread is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Thread not found")
