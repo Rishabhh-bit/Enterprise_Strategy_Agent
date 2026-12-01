@@ -5,6 +5,7 @@ from esa.db import SessionLocal, set_tenant_context
 from esa.main import app
 from esa.models import Message, Run
 from fastapi.testclient import TestClient
+from tests.support.fake_email import verify_last_signup_email
 
 
 def test_read_patch_delete_thread_never_429_when_over_limit() -> None:
@@ -15,6 +16,7 @@ def test_read_patch_delete_thread_never_429_when_over_limit() -> None:
             json={"email": email, "password": "StrongPassword123!", "tenant_name": "Limits Org"},
         )
         assert signup.status_code == 200
+        verify_last_signup_email(client)
         tenant_id = uuid.UUID(signup.json()["tenant_id"])
         user_id = uuid.UUID(signup.json()["id"])
 
@@ -64,6 +66,7 @@ def test_max_two_concurrent_runs_per_user() -> None:
             json={"email": email, "password": "StrongPassword123!", "tenant_name": "Conc Org"},
         )
         assert signup.status_code == 200
+        verify_last_signup_email(client)
         t_resp = client.post("/threads", json={"title": "Concurrency"})
         thread_id = t_resp.json()["id"]
 

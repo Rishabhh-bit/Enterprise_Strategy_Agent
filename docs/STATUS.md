@@ -42,7 +42,10 @@ Honest status per task (`Done` / `Partial` / `Not started`). A task is `Done` on
 | Task | Status | Notes |
 |---|---|---|
 | P4.1 Email | Partial | [docs/proof/P4.1.md](proof/P4.1.md) (Resend/SMTP/SES providers + 5 templates built & tested; needs live provider key for prod) |
-| P4.2–P4.8 | Not started | — |
+| P4.2 Signup rules | Done | [docs/proof/P4.2.md](proof/P4.2.md) (10+ char + common-password check, anti-enumeration, email verification gate on runs) |
+| P4.3 Password reset | Done | [docs/proof/P4.3.md](proof/P4.3.md) (single-use hashed 30-min tokens, revokes sessions on reset) |
+| P4.4 Sessions | Done | [docs/proof/P4.4.md](proof/P4.4.md) (`sessions` table + RLS, refresh rotation + reuse detection, Settings `"Sign out of all devices"`) |
+| P4.5–P4.8 | Not started | — |
 
 ## Phase 5: Billing and Plans
 | Task | Status | Notes |

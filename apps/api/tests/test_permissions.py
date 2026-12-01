@@ -13,7 +13,7 @@ def test_permission_matrix_and_audit_chain() -> None:
     analyst_email = f"analyst-{uuid.uuid4()}@acme.test"
 
     owner = TestClient(app, base_url="https://testserver")
-    res = owner.post("/auth/signup", json={"email": owner_email, "password": "pw123456"})
+    res = owner.post("/auth/signup", json={"email": owner_email, "password": "pw1234567890"})
     assert res.status_code == 200
     tenant_id = uuid.UUID(res.json()["tenant_id"])
 

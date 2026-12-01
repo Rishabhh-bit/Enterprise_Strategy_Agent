@@ -1,14 +1,25 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { apiFetch } from '../lib/api.ts';
 import { useSession } from '../lib/auth.ts';
 import { applyTheme, getStoredTheme, type ThemeChoice } from '../lib/theme.ts';
 
 const Settings = () => {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
   const { data: user } = useSession();
   const [theme, setTheme] = useState<ThemeChoice>(() => getStoredTheme());
 
   const handleThemeChange = (next: ThemeChoice) => {
     setTheme(next);
     applyTheme(next);
+  };
+
+  const handleLogoutAll = async () => {
+    await apiFetch<{ ok: boolean }>('/auth/logout-all', { method: 'POST' });
+    qc.clear();
+    navigate('/login');
   };
 
   return (
@@ -43,6 +54,12 @@ const Settings = () => {
               value={user?.tenant_name || user?.tenant_id || ''}
               readOnly
             />
+          </div>
+
+          <div className="form-group">
+            <button type="button" className="btn-ghost" onClick={handleLogoutAll}>
+              Sign out of all devices
+            </button>
           </div>
         </div>
       </div>

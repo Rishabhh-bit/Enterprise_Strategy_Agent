@@ -1,5 +1,6 @@
 import hashlib
 import json
+import secrets
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -10,12 +11,12 @@ import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from fastapi import Depends, HTTPException, Request, Response, status
-from sqlalchemy import desc, select, text
+from sqlalchemy import desc, select, text, update
 from sqlalchemy.orm import Session
 
 from esa.config import get_settings
 from esa.db import get_db, set_tenant_context
-from esa.models import AuditLog, Tenant, User
+from esa.models import AuditLog, Tenant, User, UserSession
 
 ACCESS_COOKIE = "esa_access"
 REFRESH_COOKIE = "esa_refresh"
@@ -23,6 +24,68 @@ ACCESS_TTL = timedelta(minutes=15)
 REFRESH_TTL = timedelta(days=7)
 
 ROLES = ("Owner", "Admin", "Analyst", "Viewer")
+
+COMMON_PASSWORDS = frozenset(
+    {
+        "1234567890",
+        "123456789012",
+        "password12",
+        "password123",
+        "password1234",
+        "qwerty1234",
+        "qwertyuiop",
+        "letmein123",
+        "admin12345",
+        "welcome123",
+        "changeme12",
+        "iloveyou12",
+        "0000000000",
+        "1111111111",
+        "abcdefghij",
+    }
+)
+
+
+def hash_token(raw: str) -> str:
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def generate_raw_token() -> str:
+    return secrets.token_urlsafe(32)
+
+
+def validate_password_strength(password: str) -> None:
+    if len(password) < 10:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password must be at least 10 characters.",
+        )
+    if password.lower() in COMMON_PASSWORDS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password is too common. Choose a stronger password.",
+        )
+
+
+def create_user_session(
+    db: Session,
+    request: Request,
+    response: Response,
+    user: User,
+) -> UserSession:
+    access = create_access_token(user.id, user.tenant_id, user.role)
+    refresh = create_refresh_token(user.id, user.tenant_id, user.role)
+    sess = UserSession(
+        id=uuid.uuid4(),
+        tenant_id=user.tenant_id,
+        user_id=user.id,
+        refresh_token_hash=hash_token(refresh),
+        user_agent=(request.headers.get("user-agent") or "")[:512],
+        ip_address=(request.client.host if request.client else "")[:64],
+    )
+    db.add(sess)
+    set_auth_cookies(response, access, refresh)
+    return sess
 
 
 @dataclass(frozen=True)
@@ -232,8 +295,31 @@ def get_current_user(
         )
 
     if rotated:
+        assert refresh_token is not None
+        rhash = hash_token(refresh_token)
+        sess = db.scalars(
+            select(UserSession).where(UserSession.refresh_token_hash == rhash)
+        ).first()
+        if sess is not None and sess.revoked_at is not None:
+            # Refresh token reuse detected: revoke all sessions for this user.
+            now = datetime.now(UTC)
+            db.execute(
+                update(UserSession)
+                .where(UserSession.user_id == user.id, UserSession.revoked_at.is_(None))
+                .values(revoked_at=now)
+            )
+            db.commit()
+            clear_auth_cookies(response)
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Session revoked due to token reuse",
+            )
         new_access = create_access_token(user.id, user.tenant_id, user.role)
         new_refresh = create_refresh_token(user.id, user.tenant_id, user.role)
+        if sess is not None:
+            sess.refresh_token_hash = hash_token(new_refresh)
+            sess.last_used_at = datetime.now(UTC)
+            db.commit()
         set_auth_cookies(response, new_access, new_refresh)
 
     return CurrentUser(
@@ -282,15 +368,13 @@ def signup_dev_user(
     email: str,
     password: str,
     tenant_name: str | None = None,
-) -> User:
+) -> User | None:
+    validate_password_strength(password)
     provider = get_dev_provider()
     db.execute(text("SELECT set_config('app.login_email', :email, true)"), {"email": email})
     existing = db.scalars(select(User).where(User.email == email)).first()
     if existing is not None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Unable to create account with this email",
-        )
+        return None
 
     tenant = Tenant(
         id=uuid.uuid4(),

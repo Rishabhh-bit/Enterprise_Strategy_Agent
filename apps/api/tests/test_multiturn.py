@@ -14,6 +14,7 @@ from esa.models import File
 from esa.storage import ensure_bucket, get_s3_client
 from fastapi.testclient import TestClient
 from sqlalchemy import text
+from tests.support.fake_email import verify_last_signup_email
 
 
 def _parse_sse(raw: str) -> list[tuple[str, dict[str, object]]]:
@@ -41,6 +42,7 @@ def test_golden_multiturn_session_memory() -> None:
     client = TestClient(app, base_url="https://testserver")
     login = client.post("/auth/signup", json={"email": email, "password": "secret-password"})
     assert login.status_code == 200
+    verify_last_signup_email(client)
     tenant_id = uuid.UUID(login.json()["tenant_id"])
     user_id = uuid.UUID(login.json()["id"])
 

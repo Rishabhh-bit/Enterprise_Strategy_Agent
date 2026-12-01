@@ -13,6 +13,7 @@ from esa.models import Run, RunStep
 from esa.storage import ensure_bucket, get_s3_client
 from fastapi.testclient import TestClient
 from sqlalchemy import select, text
+from tests.support.fake_email import verify_last_signup_email
 
 
 def test_real_cost_metering_records_exact_cost_and_blocks_at_ceiling(
@@ -29,6 +30,7 @@ def test_real_cost_metering_records_exact_cost_and_blocks_at_ceiling(
     client = TestClient(app, base_url="https://testserver")
     signup = client.post("/auth/signup", json={"email": email, "password": "secret-password"})
     assert signup.status_code == 200
+    verify_last_signup_email(client)
     tenant_id = uuid.UUID(signup.json()["tenant_id"])
 
     try:
