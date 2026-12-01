@@ -6,6 +6,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+import duckdb
 import openpyxl
 import pyarrow as pa
 import pyarrow.compute as pc
@@ -184,6 +185,89 @@ def profile_arrow_table(table: pa.Table) -> list[dict[str, Any]]:
     return profiles
 
 
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        while chunk := fh.read(1024 * 1024):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def convert_csv_to_parquet_duckdb(raw_path: Path, parquet_path: Path) -> tuple[int, int]:
+    """Stream CSV to Parquet using bounded DuckDB memory; return (row_count, col_count)."""
+    con = duckdb.connect(":memory:")
+    try:
+        con.execute("SET memory_limit='512MB'")
+        con.execute("SET threads=2")
+        src = str(raw_path).replace("'", "''")
+        dst = str(parquet_path).replace("'", "''")
+        con.execute(
+            f"COPY (SELECT * FROM read_csv_auto('{src}', sample_size=20480)) "
+            f"TO '{dst}' (FORMAT parquet, COMPRESSION snappy)"
+        )
+        meta = pq.read_metadata(parquet_path)
+        return int(meta.num_rows), int(meta.num_columns)
+    finally:
+        con.close()
+
+
+def profile_parquet_duckdb(parquet_path: Path) -> list[dict[str, Any]]:
+    """Compute column profiles over Parquet via DuckDB without loading all rows into Python."""
+    con = duckdb.connect(":memory:")
+    try:
+        con.execute("SET memory_limit='512MB'")
+        src = str(parquet_path).replace("'", "''")
+        schema = pq.read_schema(parquet_path)
+        total_rows = int(pq.read_metadata(parquet_path).num_rows)
+        profiles: list[dict[str, Any]] = []
+        for field in schema:
+            cname = field.name
+            qcol = '"' + cname.replace('"', '""') + '"'
+            if total_rows == 0:
+                profiles.append(
+                    {
+                        "column_name": cname,
+                        "dtype": str(field.type),
+                        "null_rate": 0.0,
+                        "distinct_count": 0,
+                        "min_value": None,
+                        "max_value": None,
+                        "is_pii": detect_pii(cname, []),
+                    }
+                )
+                continue
+            stats = con.execute(
+                f"SELECT COUNT(*) - COUNT({qcol}) AS nulls, "
+                f"COUNT(DISTINCT {qcol}) AS dist, "
+                f"CAST(MIN({qcol}) AS VARCHAR), "
+                f"CAST(MAX({qcol}) AS VARCHAR) "
+                f"FROM read_parquet('{src}')"
+            ).fetchone()
+            nulls = int(stats[0]) if stats else 0
+            dist = int(stats[1]) if stats else 0
+            min_v = stats[2] if stats else None
+            max_v = stats[3] if stats else None
+            sample_rows = con.execute(
+                f"SELECT CAST({qcol} AS VARCHAR) FROM read_parquet('{src}') "
+                f"WHERE {qcol} IS NOT NULL LIMIT 25"
+            ).fetchall()
+            samples = [str(r[0]) for r in sample_rows]
+            profiles.append(
+                {
+                    "column_name": cname,
+                    "dtype": str(field.type),
+                    "null_rate": round(nulls / total_rows, 4),
+                    "distinct_count": dist,
+                    "min_value": min_v,
+                    "max_value": max_v,
+                    "is_pii": detect_pii(cname, samples),
+                }
+            )
+        return profiles
+    finally:
+        con.close()
+
+
 def ingest_tabular_file(file_id: uuid.UUID, tenant_id: uuid.UUID) -> None:
     settings = get_settings()
     s3 = get_s3_client()
@@ -197,17 +281,31 @@ def ingest_tabular_file(file_id: uuid.UUID, tenant_id: uuid.UUID) -> None:
         original_name = f.name
 
     try:
+        with SessionLocal() as db:
+            set_tenant_context(db, tenant_id)
+            f = db.scalars(select(File).where(File.id == file_id)).first()
+            if f is not None:
+                f.status = "processing"
+                f.ingest_stage = "converting"
+                f.ingest_percent = 25
+                db.commit()
+
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp = Path(tmpdir)
             raw_path = tmp / Path(original_name).name
             s3.download_file(settings.s3_bucket, storage_path, str(raw_path))
-            sha256 = hashlib.sha256(raw_path.read_bytes()).hexdigest()
-
-            table = read_tabular_to_arrow(raw_path, original_name)
-            profiles = profile_arrow_table(table)
+            sha256 = _sha256_file(raw_path)
 
             parquet_local = tmp / f"{file_id}.parquet"
-            pq.write_table(table, parquet_local, compression="snappy")
+            if original_name.lower().endswith(".csv"):
+                num_rows, num_cols = convert_csv_to_parquet_duckdb(raw_path, parquet_local)
+                profiles = profile_parquet_duckdb(parquet_local)
+            else:
+                table = read_tabular_to_arrow(raw_path, original_name)
+                profiles = profile_arrow_table(table)
+                pq.write_table(table, parquet_local, compression="snappy")
+                num_rows = int(table.num_rows)
+                num_cols = int(table.num_columns)
 
             parquet_key = f"{tenant_id}/parquet/{file_id}.parquet"
             s3.upload_file(str(parquet_local), settings.s3_bucket, parquet_key)
@@ -233,11 +331,13 @@ def ingest_tabular_file(file_id: uuid.UUID, tenant_id: uuid.UUID) -> None:
                     )
                 )
             f.parquet_path = parquet_key
-            f.row_count = int(table.num_rows)
-            f.col_count = int(table.num_columns)
+            f.row_count = num_rows
+            f.col_count = num_cols
             f.content_sha256 = sha256
             f.source_kind = "tabular"
             f.status = "ready"
+            f.ingest_stage = "ready"
+            f.ingest_percent = 100
             f.error = None
             reg = register_dataset_for_file(db, tenant_id, f)
             if reg.get("duplicate"):

@@ -58,6 +58,8 @@ class FileSummary(BaseModel):
     mime: str
     bytes: int
     status: str
+    ingest_stage: str | None = None
+    ingest_percent: int = 0
     error: str | None
     row_count: int | None = None
     col_count: int | None = None
@@ -183,11 +185,18 @@ def complete_upload(
     settings = get_settings()
     NoOpVirusScanner().scan(settings.s3_bucket, f.storage_path)
 
-    f.status = "processing"
+    f.status = "queued" if settings.esa_use_arq_ingest else "processing"
+    f.ingest_stage = "queued"
+    f.ingest_percent = 5
     db.commit()
     db.refresh(f)
 
-    background_tasks.add_task(_process_uploaded_file, f.id, user.tenant_id, f.name)
+    if settings.esa_use_arq_ingest:
+        from esa.worker import enqueue_ingest_job
+
+        background_tasks.add_task(enqueue_ingest_job, f.id, user.tenant_id, f.name)
+    else:
+        background_tasks.add_task(_process_uploaded_file, f.id, user.tenant_id, f.name)
 
     return FileSummary(
         id=str(f.id),

@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     esa_cors_origins: str = "http://localhost:5173"
 
     esa_billing_enabled: bool = False
+    esa_use_arq_ingest: bool = False
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
 

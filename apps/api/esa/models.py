@@ -156,6 +156,8 @@ class File(Base):
     mime: Mapped[str] = mapped_column(String(255), nullable=False)
     bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="uploaded")
+    ingest_stage: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    ingest_percent: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     storage_path: Mapped[str] = mapped_column(Text, nullable=False)
     parquet_path: Mapped[str | None] = mapped_column(Text, nullable=True)
