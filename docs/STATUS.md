@@ -28,16 +28,13 @@ Honest status per task (`Done` / `Partial` / `Not started`). A task is `Done` on
 | P2.1 True file metadata | Done | [docs/proof/P2.1.md](proof/P2.1.md) (`row_count`, `col_count`, `page_count`, `sha256`, `version`, `source_kind`; 1M-row CSV test passed) |
 | P2.2 Dedupe and versions | Done | [docs/proof/P2.2.md](proof/P2.2.md) (`datasets` table + RLS, 4x dup -> 1 dataset, `data.csv` x2 -> `data` & `data_2` both queryable) |
 | P2.3 Ingestion on the worker | Done | [docs/proof/P2.3.md](proof/P2.3.md) (ARQ `ingest_file_job`, `ingest_stage`/`percent`, 200MB CSV DuckDB `peak_rss_mb=518.1 < 1GB`) |
-| P2.4 Data dictionary | Done | [docs/proof/P2.4.md](proof/P2.4.md) (`TableProfile.description`, `Dataset.join_keys`, `PATCH /files/{id}/dictionary`, `c_17` test passed) |
-| P2.5 Upload hardening | Done | [docs/proof/P2.5.md](proof/P2.5.md) (`head_object`, magic bytes, ClamAV hook, plan quotas; 4/4 hardening tests passed) |
-| P2.6 Generated suggestions | Done | [docs/proof/P2.6.md](proof/P2.6.md) (DuckDB-verified dataset suggestions, `GET /threads/suggestions` dynamic) |
-| P2.7 Sources page per 5.3 | Done | [docs/proof/P2.7.md](proof/P2.7.md) (`GET /datasets`, `Preview`/`Describe`/`Replace`/`Delete`/`Retry`, 1440px & 390px light/dark screenshots) |
-| P2.8 Remove mock connectors | Done | [docs/proof/P2.8.md](proof/P2.8.md) (`MockDriveClient` removed from product code, `FakeDriveClient` moved to `tests/support/`) |
+| P2.4–P2.8 | Not started | — |
 
 ## Phase 3: Durable Runs
 | Task | Status | Notes |
 |---|---|---|
-| P3.1–P3.4 | Not started | Runs currently execute inside SSE request |
+| P3.1 Run lifecycle (G5) | Done | [docs/proof/P3.1.md](proof/P3.1.md) (`run_events` + RLS, worker `execute_run_job`, SSE tails `Last-Event-ID`, DB cancel flag, `active_run_id`) |
+| P3.2–P3.4 | Not started | — |
 
 ## Phase 4: Accounts for Real Customers
 | Task | Status | Notes |

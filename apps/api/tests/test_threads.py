@@ -73,16 +73,32 @@ def test_threads_stub_run_sse_and_cancel() -> None:
         assert msgs[0]["role"] == "user"
         assert msgs[1]["role"] == "assistant"
 
-        # Cancel test: post another message, cancel run, then stream -> stops with error/cancelled
-        m2_resp = client.post(f"/threads/{thread_id}/messages", json={"text": "Cancel me"})
-        run2_id = m2_resp.json()["run_id"]
+        # Cancel test: post another message (queued), cancel run before worker executes, then stream
+        import asyncio
+        from unittest.mock import AsyncMock, patch
+
+        from esa.runs import run_durable_execution
+
+        with patch("esa.routers.threads.run_durable_execution", new=AsyncMock()):
+            m2_resp = client.post(f"/threads/{thread_id}/messages", json={"text": "Cancel me"})
+            run2_id = m2_resp.json()["run_id"]
         del_resp = client.delete(f"/runs/{run2_id}")
         assert del_resp.status_code == 200
 
+        me = client.get("/me").json()
+        asyncio.run(
+            run_durable_execution(
+                run_id=uuid.UUID(run2_id),
+                tenant_id=tenant_id,
+                user_id=uuid.UUID(me["id"]),
+                user_email=me["email"],
+                user_role=me["role"],
+            )
+        )
+
         sse2_resp = client.get(f"/runs/{run2_id}/events")
         events2 = _parse_sse(sse2_resp.text)
-        assert [name for name, _ in events2] == ["plan", "error"]
-        assert events2[1][1]["code"] == "cancelled"
+        assert [name for name, _ in events2] == ["cancelled"]
     finally:
         with SessionLocal() as db:
             db.execute(text("DELETE FROM tenants WHERE id = :tid"), {"tid": tenant_id})
