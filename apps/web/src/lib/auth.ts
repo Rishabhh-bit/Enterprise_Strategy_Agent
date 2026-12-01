@@ -12,8 +12,12 @@ export interface SessionUser {
 export interface LoginPayload {
   email: string;
   password: string;
+}
+
+export interface SignupPayload {
+  email: string;
+  password: string;
   tenant_name?: string;
-  mode?: 'signin' | 'signup';
 }
 
 export const ME_QUERY_KEY = ['me'] as const;
@@ -38,6 +42,20 @@ export function useLogin() {
   return useMutation({
     mutationFn: (payload: LoginPayload) =>
       apiFetch<SessionUser>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: (user) => {
+      qc.setQueryData(ME_QUERY_KEY, user);
+    },
+  });
+}
+
+export function useSignup() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: SignupPayload) =>
+      apiFetch<SessionUser>('/auth/signup', {
         method: 'POST',
         body: JSON.stringify(payload),
       }),

@@ -7,12 +7,13 @@ from sqlalchemy.orm import Session
 from esa.auth import (
     CurrentUser,
     append_audit_log,
+    authenticate_dev_user,
     clear_auth_cookies,
     create_access_token,
     create_refresh_token,
     get_current_user,
-    get_or_create_dev_user,
     set_auth_cookies,
+    signup_dev_user,
 )
 from esa.db import get_db
 from esa.models import Tenant
@@ -23,8 +24,12 @@ router = APIRouter(tags=["auth"])
 class LoginRequest(BaseModel):
     email: str
     password: str
+
+
+class SignupRequest(BaseModel):
+    email: str
+    password: str
     tenant_name: str | None = None
-    mode: str | None = None
 
 
 class UserResponse(BaseModel):
@@ -41,18 +46,51 @@ def login(
     response: Response,
     db: Annotated[Session, Depends(get_db)],
 ) -> UserResponse:
-    user = get_or_create_dev_user(
+    user = authenticate_dev_user(
         db=db,
         email=body.email.strip().lower(),
         password=body.password,
-        tenant_name=body.tenant_name,
-        mode=body.mode,
     )
     append_audit_log(
         db=db,
         tenant_id=user.tenant_id,
         actor=user.email,
         action="auth.login",
+        target=f"user:{user.id}",
+    )
+    db.commit()
+
+    access = create_access_token(user.id, user.tenant_id, user.role)
+    refresh = create_refresh_token(user.id, user.tenant_id, user.role)
+    set_auth_cookies(response, access, refresh)
+
+    tenant = db.get(Tenant, user.tenant_id)
+    return UserResponse(
+        id=str(user.id),
+        tenant_id=str(user.tenant_id),
+        tenant_name=tenant.name if tenant else None,
+        email=user.email,
+        role=user.role,
+    )
+
+
+@router.post("/auth/signup", response_model=UserResponse)
+def signup(
+    body: SignupRequest,
+    response: Response,
+    db: Annotated[Session, Depends(get_db)],
+) -> UserResponse:
+    user = signup_dev_user(
+        db=db,
+        email=body.email.strip().lower(),
+        password=body.password,
+        tenant_name=body.tenant_name,
+    )
+    append_audit_log(
+        db=db,
+        tenant_id=user.tenant_id,
+        actor=user.email,
+        action="auth.signup",
         target=f"user:{user.id}",
     )
     db.commit()

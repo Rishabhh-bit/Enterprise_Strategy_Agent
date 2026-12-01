@@ -260,39 +260,38 @@ def get_dev_provider() -> DevPasswordProvider:
     return DevPasswordProvider()
 
 
-def get_or_create_dev_user(
+def authenticate_dev_user(db: Session, email: str, password: str) -> User:
+    provider = get_dev_provider()
+    db.execute(text("SELECT set_config('app.login_email', :email, true)"), {"email": email})
+    existing = db.scalars(select(User).where(User.email == email)).first()
+    if (
+        existing is None
+        or not existing.password_hash
+        or not provider.verify_password(existing.password_hash, password)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password",
+        )
+    set_tenant_context(db, existing.tenant_id)
+    return existing
+
+
+def signup_dev_user(
     db: Session,
     email: str,
     password: str,
     tenant_name: str | None = None,
-    mode: str | None = None,
 ) -> User:
     provider = get_dev_provider()
     db.execute(text("SELECT set_config('app.login_email', :email, true)"), {"email": email})
     existing = db.scalars(select(User).where(User.email == email)).first()
     if existing is not None:
-        if mode == "signup":
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Account already exists. Use Sign in.",
-            )
-        if not existing.password_hash or not provider.verify_password(
-            existing.password_hash, password
-        ):
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Invalid email or password",
-            )
-        set_tenant_context(db, existing.tenant_id)
-        return existing
-
-    if mode == "signin":
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Account not found. Use Create account.",
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Unable to create account with this email",
         )
 
-    # First signup creates a new tenant and Owner user
     tenant = Tenant(
         id=uuid.uuid4(),
         name=tenant_name.strip() if tenant_name and tenant_name.strip() else email.split("@")[-1],

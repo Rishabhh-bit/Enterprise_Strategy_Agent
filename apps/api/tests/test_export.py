@@ -13,7 +13,7 @@ from sqlalchemy import text
 def test_brief_export_pdf_and_pptx() -> None:
     email = f"export-{uuid.uuid4()}@acme.test"
     client = TestClient(app, base_url="https://testserver")
-    login = client.post("/auth/login", json={"email": email, "password": "secret-password"})
+    login = client.post("/auth/signup", json={"email": email, "password": "secret-password"})
     assert login.status_code == 200
     tenant_id = uuid.UUID(login.json()["tenant_id"])
     user_id = uuid.UUID(login.json()["id"])

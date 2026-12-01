@@ -46,12 +46,12 @@ def test_openapi_tenant_sweep_isolation() -> None:
     client_a = TestClient(app, base_url="https://testserver")
     client_b = TestClient(app, base_url="https://testserver")
 
-    la = client_a.post("/auth/login", json={"email": email_a, "password": "secret-password"})
+    la = client_a.post("/auth/signup", json={"email": email_a, "password": "secret-password"})
     assert la.status_code == 200
     tenant_a = uuid.UUID(la.json()["tenant_id"])
     user_a = uuid.UUID(la.json()["id"])
 
-    lb = client_b.post("/auth/login", json={"email": email_b, "password": "secret-password"})
+    lb = client_b.post("/auth/signup", json={"email": email_b, "password": "secret-password"})
     assert lb.status_code == 200
 
     # Seed Tenant A with file, table_profile, thread, message, run, result, watch

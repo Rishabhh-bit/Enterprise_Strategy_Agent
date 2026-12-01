@@ -10,7 +10,7 @@ from sqlalchemy import text
 def test_daily_cost_ceiling_blocks_new_runs() -> None:
     email = f"limits-{uuid.uuid4()}@acme.test"
     client = TestClient(app, base_url="https://testserver")
-    login = client.post("/auth/login", json={"email": email, "password": "secret-password"})
+    login = client.post("/auth/signup", json={"email": email, "password": "secret-password"})
     assert login.status_code == 200
     tenant_id = uuid.UUID(login.json()["tenant_id"])
 

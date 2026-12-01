@@ -12,7 +12,7 @@ from sqlalchemy import select, text
 def test_watches_crud_and_threshold_crossing() -> None:
     email = f"watch-{uuid.uuid4()}@acme.test"
     client = TestClient(app, base_url="https://testserver")
-    login = client.post("/auth/login", json={"email": email, "password": "secret-password"})
+    login = client.post("/auth/signup", json={"email": email, "password": "secret-password"})
     assert login.status_code == 200
     tenant_id = uuid.UUID(login.json()["tenant_id"])
 

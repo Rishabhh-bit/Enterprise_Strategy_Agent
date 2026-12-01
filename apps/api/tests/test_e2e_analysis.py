@@ -30,7 +30,7 @@ def _parse_sse(raw: str) -> list[tuple[str, dict[str, object]]]:
 def test_e2e_upload_csv_ask_question_and_trace_results() -> None:
     email = f"e2e-analyst-{uuid.uuid4()}@acme.test"
     client = TestClient(app, base_url="https://testserver")
-    login = client.post("/auth/login", json={"email": email, "password": "secret-password"})
+    login = client.post("/auth/signup", json={"email": email, "password": "secret-password"})
     assert login.status_code == 200
     tenant_id = uuid.UUID(login.json()["tenant_id"])
 

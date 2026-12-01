@@ -1,16 +1,19 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useLogin } from '../lib/auth.ts';
+import { useLogin, useSignup } from '../lib/auth.ts';
 import './Login.css';
 
 const Login = () => {
   const navigate = useNavigate();
   const login = useLogin();
+  const signup = useSignup();
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [workspace, setWorkspace] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+
+  const isPending = login.isPending || signup.isPending;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -24,28 +27,21 @@ const Login = () => {
     }
     setError('');
     try {
-      await login.mutateAsync({
-        email: email.trim(),
-        password,
-        tenant_name: mode === 'signup' && workspace.trim() ? workspace.trim() : undefined,
-        mode,
-      });
+      if (mode === 'signup') {
+        await signup.mutateAsync({
+          email: email.trim(),
+          password,
+          tenant_name: workspace.trim() ? workspace.trim() : undefined,
+        });
+      } else {
+        await login.mutateAsync({
+          email: email.trim(),
+          password,
+        });
+      }
       navigate('/chat');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Authentication failed.');
-    }
-  };
-
-  const handleDemoLogin = async () => {
-    setError('');
-    try {
-      await login.mutateAsync({
-        email: 'demo@esa.local',
-        password: 'demo-password-123',
-      });
-      navigate('/chat');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Demo workspace unavailable.');
     }
   };
 
@@ -160,23 +156,14 @@ const Login = () => {
 
             {error && <p className="login-error">{error}</p>}
 
-            <button type="submit" className="btn-primary full-width" disabled={login.isPending}>
-              {login.isPending
+            <button type="submit" className="btn-primary full-width" disabled={isPending}>
+              {isPending
                 ? mode === 'signup'
                   ? 'Creating account...'
                   : 'Signing in...'
                 : mode === 'signup'
                   ? 'Create account'
                   : 'Sign in'}
-            </button>
-
-            <button
-              type="button"
-              className="full-width"
-              disabled={login.isPending}
-              onClick={handleDemoLogin}
-            >
-              Try demo workspace
             </button>
           </form>
         </div>

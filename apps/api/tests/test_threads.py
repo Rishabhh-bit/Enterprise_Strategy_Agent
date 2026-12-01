@@ -26,7 +26,7 @@ def _parse_sse(raw: str) -> list[tuple[str, dict[str, object]]]:
 def test_threads_stub_run_sse_and_cancel() -> None:
     email = f"threads-{uuid.uuid4()}@acme.test"
     client = TestClient(app, base_url="https://testserver")
-    login = client.post("/auth/login", json={"email": email, "password": "secret-password"})
+    login = client.post("/auth/signup", json={"email": email, "password": "secret-password"})
     assert login.status_code == 200
     tenant_id = uuid.UUID(login.json()["tenant_id"])
 

@@ -29,8 +29,22 @@ def test_login_signup_and_failure() -> None:
     email = f"owner-{uuid.uuid4()}@acme.test"
     client = TestClient(app, base_url="https://testserver")
 
-    # First signup creates tenant + Owner
-    resp = client.post("/auth/login", json={"email": email, "password": "correct-password"})
+    # Login on unknown email returns 401 generic error and creates nothing
+    unknown_email = f"unknown-{uuid.uuid4()}@acme.test"
+    unknown_resp = client.post(
+        "/auth/login", json={"email": unknown_email, "password": "correct-password"}
+    )
+    assert unknown_resp.status_code == 401
+    assert unknown_resp.json()["detail"] == "Invalid email or password"
+    with SessionLocal() as db:
+        db.execute(text("SELECT set_config('app.login_email', :e, true)"), {"e": unknown_email})
+        cnt = db.execute(
+            text("SELECT count(*) FROM users WHERE email = :e"), {"e": unknown_email}
+        ).scalar()
+        assert cnt == 0
+
+    # Signup creates tenant + Owner
+    resp = client.post("/auth/signup", json={"email": email, "password": "correct-password"})
     assert resp.status_code == 200
     data = resp.json()
     assert data["email"] == email
