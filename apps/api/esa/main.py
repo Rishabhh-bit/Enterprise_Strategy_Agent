@@ -14,6 +14,7 @@ from esa.routers.files import router as files_router
 from esa.routers.results import router as results_router
 from esa.routers.threads import router as threads_router
 from esa.routers.watches import router as watches_router
+from esa.security import csrf_origin_middleware
 
 
 @asynccontextmanager
@@ -33,6 +34,7 @@ app.add_middleware(
 )
 
 app.middleware("http")(observability_middleware)
+app.middleware("http")(csrf_origin_middleware)
 
 app.include_router(admin_router)
 app.include_router(auth_router)

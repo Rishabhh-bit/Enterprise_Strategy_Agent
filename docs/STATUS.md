@@ -45,7 +45,9 @@ Honest status per task (`Done` / `Partial` / `Not started`). A task is `Done` on
 | P4.2 Signup rules | Done | [docs/proof/P4.2.md](proof/P4.2.md) (10+ char + common-password check, anti-enumeration, email verification gate on runs) |
 | P4.3 Password reset | Done | [docs/proof/P4.3.md](proof/P4.3.md) (single-use hashed 30-min tokens, revokes sessions on reset) |
 | P4.4 Sessions | Done | [docs/proof/P4.4.md](proof/P4.4.md) (`sessions` table + RLS, refresh rotation + reuse detection, Settings `"Sign out of all devices"`) |
-| P4.5–P4.8 | Not started | — |
+| P4.5 Throttling | Partial | [docs/proof/P4.5.md](proof/P4.5.md) (Redis sliding window 5/15m on login/signup/reset, Turnstile wired; needs Turnstile keys for prod) |
+| P4.6 CSRF | Done | [docs/proof/P4.6.md](proof/P4.6.md) (`Origin` middleware on state-changing requests, `SameSite=Lax`, `__Host-` prefix in prod) |
+| P4.7–P4.8 | Not started | — |
 
 ## Phase 5: Billing and Plans
 | Task | Status | Notes |

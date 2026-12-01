@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     esa_smtp_user: str = ""
     esa_smtp_password: str = ""
     esa_app_base_url: str = "http://localhost:5173"
+    esa_turnstile_secret: str = ""
+    esa_turnstile_site_key: str = ""
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
 

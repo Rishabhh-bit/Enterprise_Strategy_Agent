@@ -23,6 +23,14 @@ REFRESH_COOKIE = "esa_refresh"
 ACCESS_TTL = timedelta(minutes=15)
 REFRESH_TTL = timedelta(days=7)
 
+
+def access_cookie_name() -> str:
+    return "__Host-esa_access" if get_settings().esa_env == "prod" else ACCESS_COOKIE
+
+
+def refresh_cookie_name() -> str:
+    return "__Host-esa_refresh" if get_settings().esa_env == "prod" else REFRESH_COOKIE
+
 ROLES = ("Owner", "Admin", "Analyst", "Viewer")
 
 COMMON_PASSWORDS = frozenset(
@@ -183,7 +191,7 @@ def decode_token(token: str, expected_type: str) -> dict[str, Any]:
 def set_auth_cookies(response: Response, access_token: str, refresh_token: str) -> None:
     secure = get_settings().esa_cookie_secure
     response.set_cookie(
-        key=ACCESS_COOKIE,
+        key=access_cookie_name(),
         value=access_token,
         httponly=True,
         secure=secure,
@@ -192,7 +200,7 @@ def set_auth_cookies(response: Response, access_token: str, refresh_token: str) 
         path="/",
     )
     response.set_cookie(
-        key=REFRESH_COOKIE,
+        key=refresh_cookie_name(),
         value=refresh_token,
         httponly=True,
         secure=secure,
@@ -205,10 +213,10 @@ def set_auth_cookies(response: Response, access_token: str, refresh_token: str) 
 def clear_auth_cookies(response: Response) -> None:
     secure = get_settings().esa_cookie_secure
     response.delete_cookie(
-        key=ACCESS_COOKIE, path="/", httponly=True, secure=secure, samesite="lax"
+        key=access_cookie_name(), path="/", httponly=True, secure=secure, samesite="lax"
     )
     response.delete_cookie(
-        key=REFRESH_COOKIE, path="/", httponly=True, secure=secure, samesite="lax"
+        key=refresh_cookie_name(), path="/", httponly=True, secure=secure, samesite="lax"
     )
 
 
@@ -261,8 +269,8 @@ def get_current_user(
     response: Response,
     db: Annotated[Session, Depends(get_db)],
 ) -> CurrentUser:
-    access_token = request.cookies.get(ACCESS_COOKIE)
-    refresh_token = request.cookies.get(REFRESH_COOKIE)
+    access_token = request.cookies.get(access_cookie_name())
+    refresh_token = request.cookies.get(refresh_cookie_name())
 
     payload: dict[str, Any] | None = None
     rotated = False

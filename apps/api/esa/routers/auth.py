@@ -7,7 +7,6 @@ from sqlalchemy import desc, select, text, update
 from sqlalchemy.orm import Session
 
 from esa.auth import (
-    REFRESH_COOKIE,
     CurrentUser,
     append_audit_log,
     authenticate_dev_user,
@@ -17,6 +16,7 @@ from esa.auth import (
     get_current_user,
     get_dev_provider,
     hash_token,
+    refresh_cookie_name,
     signup_dev_user,
     validate_password_strength,
 )
@@ -24,6 +24,7 @@ from esa.config import get_settings
 from esa.db import get_db, set_tenant_context
 from esa.email import EmailMessage, get_email_provider, render_reset_email, render_verify_email
 from esa.models import AuthToken, Tenant, User, UserSession
+from esa.security import check_auth_rate_limit, verify_turnstile_token
 
 router = APIRouter(tags=["auth"])
 
@@ -40,6 +41,7 @@ class SignupRequest(BaseModel):
     email: str
     password: str
     tenant_name: str | None = None
+    turnstile_token: str | None = None
 
 
 class VerifyEmailRequest(BaseModel):
@@ -81,6 +83,16 @@ def _issue_auth_token(
     return raw
 
 
+def _client_ip(request: Request) -> str | None:
+    fwd = request.headers.get("x-forwarded-for")
+    if fwd:
+        return fwd.split(",")[0].strip()
+    host = request.client.host if request.client else ""
+    if get_settings().esa_env == "test" and host in ("", "testclient"):
+        return None
+    return host or "unknown"
+
+
 @router.post("/auth/login", response_model=UserResponse)
 def login(
     body: LoginRequest,
@@ -88,9 +100,14 @@ def login(
     response: Response,
     db: Annotated[Session, Depends(get_db)],
 ) -> UserResponse:
+    normalized_email = body.email.strip().lower()
+    ip = _client_ip(request)
+    if ip:
+        check_auth_rate_limit("login", f"ip:{ip}")
+    check_auth_rate_limit("login", f"email:{normalized_email}")
     user = authenticate_dev_user(
         db=db,
-        email=body.email.strip().lower(),
+        email=normalized_email,
         password=body.password,
     )
     create_user_session(db, request, response, user)
@@ -122,6 +139,11 @@ def signup(
     db: Annotated[Session, Depends(get_db)],
 ) -> UserResponse:
     normalized_email = body.email.strip().lower()
+    ip = _client_ip(request)
+    if ip:
+        check_auth_rate_limit("signup", f"ip:{ip}")
+    check_auth_rate_limit("signup", f"email:{normalized_email}")
+    verify_turnstile_token(body.turnstile_token, ip or "")
     user = signup_dev_user(
         db=db,
         email=normalized_email,
@@ -233,9 +255,14 @@ def resend_verification(
 @router.post("/auth/forgot-password")
 def forgot_password(
     body: ForgotPasswordRequest,
+    request: Request,
     db: Annotated[Session, Depends(get_db)],
 ) -> dict[str, Any]:
     email = body.email.strip().lower()
+    ip = _client_ip(request)
+    if ip:
+        check_auth_rate_limit("reset", f"ip:{ip}")
+    check_auth_rate_limit("reset", f"email:{email}")
     db.execute(text("SELECT set_config('app.login_email', :email, true)"), {"email": email})
     user = db.scalars(select(User).where(User.email == email)).first()
     if user is not None:
@@ -293,7 +320,7 @@ def logout(
     response: Response,
     db: Annotated[Session, Depends(get_db)],
 ) -> dict[str, bool]:
-    refresh = request.cookies.get(REFRESH_COOKIE)
+    refresh = request.cookies.get(refresh_cookie_name())
     if refresh:
         try:
             from esa.auth import decode_token
