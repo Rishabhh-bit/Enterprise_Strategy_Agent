@@ -9,6 +9,7 @@ export interface ThreadSummary {
 }
 
 export interface ThreadDetail extends ThreadSummary {
+  active_run_id?: string | null;
   messages: Array<{
     id: string;
     thread_id: string;
@@ -91,12 +92,23 @@ export function subscribeRunEvents(runId: string, handlers: StreamHandlers): () 
     handlers.onDone(data.message_id);
   });
 
+  es.addEventListener('cancelled', (ev) => {
+    const data =
+      ev instanceof MessageEvent && ev.data
+        ? (JSON.parse(ev.data) as { message?: string })
+        : {};
+    es.close();
+    handlers.onError(data.message ?? 'Run cancelled.');
+  });
+
   es.addEventListener('error', (ev) => {
     if (ev instanceof MessageEvent && ev.data) {
       const data = JSON.parse(ev.data) as { message?: string };
-      handlers.onError(data.message ?? 'Run stopped.');
+      es.close();
+      handlers.onError(data.message ?? 'Run failed. Please retry.');
+    } else if (es.readyState === EventSource.CLOSED) {
+      handlers.onError('Connection closed. Please retry.');
     }
-    es.close();
   });
 
   return () => es.close();

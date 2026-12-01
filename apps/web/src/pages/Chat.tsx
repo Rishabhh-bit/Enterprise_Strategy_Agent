@@ -35,6 +35,7 @@ const Chat = () => {
   const [activeQuestion, setActiveQuestion] = useState<string | null>(null);
   const [activeRunId, setActiveRunId] = useState<string | null>(null);
   const [steps, setSteps] = useState<StreamStep[]>([]);
+  const [partialBlocks, setPartialBlocks] = useState<Block[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [prefill, setPrefill] = useState<string | undefined>(undefined);
   const unsubRef = useRef<(() => void) | null>(null);
@@ -66,6 +67,7 @@ const Chat = () => {
     setErrorMsg(null);
     setActiveQuestion(text);
     setSteps([]);
+    setPartialBlocks([]);
 
     try {
       let tid = threadId;
@@ -109,6 +111,7 @@ const Chat = () => {
         },
         onBlock: (block) => {
           streamedBlocks.push(block);
+          setPartialBlocks([...streamedBlocks]);
         },
         onDone: (messageId) => {
           const msg = buildAssistantMessage(messageId, tid, streamedBlocks, streamedCitations);
@@ -120,6 +123,7 @@ const Chat = () => {
           setActiveRunId(null);
           setActiveQuestion(null);
           setSteps([]);
+          setPartialBlocks([]);
         },
         onError: (message) => {
           setErrorMsg(message);
@@ -225,7 +229,36 @@ const Chat = () => {
               </span>
             </div>
           ))}
-          {errorMsg && <p className="muted">{errorMsg}</p>}
+          {partialBlocks.length > 0 && (
+            <Turn
+              question=""
+              timestamp=""
+              allowPartial
+              message={buildAssistantMessage('partial', threadId ?? 'partial', partialBlocks, {})}
+            />
+          )}
+          {errorMsg && (
+            <div
+              role="alert"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 'var(--s3)',
+                marginTop: 'var(--s2)',
+              }}
+            >
+              <span className="muted" style={{ color: 'var(--down)' }}>
+                {errorMsg}
+              </span>
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => handleSend(activeQuestion)}
+              >
+                Retry
+              </button>
+            </div>
+          )}
         </div>
       )}
 

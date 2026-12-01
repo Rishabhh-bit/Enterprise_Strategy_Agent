@@ -53,10 +53,11 @@ export const Question = ({ text, timestamp }: QuestionProps) => (
 interface TurnProps {
   question?: string;
   timestamp?: string;
+  allowPartial?: boolean;
   message: Message;
 }
 
-const Turn = ({ question, timestamp, message }: TurnProps) => {
+const Turn = ({ question, timestamp, allowPartial = false, message }: TurnProps) => {
   const registerCitations = useUiStore((s) => s.registerCitations);
 
   useEffect(() => {
@@ -65,7 +66,7 @@ const Turn = ({ question, timestamp, message }: TurnProps) => {
     }
   }, [message.citations, registerCitations]);
 
-  if (message.role === 'assistant') {
+  if (message.role === 'assistant' && !allowPartial) {
     assertBlockOrder(message.blocks);
   }
 
