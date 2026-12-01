@@ -15,9 +15,14 @@ import pyarrow.parquet as pq
 from sqlalchemy import delete, select
 
 from esa.config import get_settings
-from esa.datasets import register_dataset_for_file
+from esa.datasets import (
+    detect_candidate_join_keys,
+    generate_dataset_suggestions,
+    register_dataset_for_file,
+    sanitize_alias,
+)
 from esa.db import SessionLocal, set_tenant_context
-from esa.models import File, TableProfile
+from esa.models import Dataset, File, TableProfile
 from esa.storage import get_s3_client
 
 PII_COL_RE = re.compile(
@@ -309,6 +314,9 @@ def ingest_tabular_file(file_id: uuid.UUID, tenant_id: uuid.UUID) -> None:
 
             parquet_key = f"{tenant_id}/parquet/{file_id}.parquet"
             s3.upload_file(str(parquet_local), settings.s3_bucket, parquet_key)
+            suggestions = generate_dataset_suggestions(
+                parquet_local, sanitize_alias(original_name), profiles
+            )
 
         with SessionLocal() as db:
             set_tenant_context(db, tenant_id)
@@ -343,6 +351,12 @@ def ingest_tabular_file(file_id: uuid.UUID, tenant_id: uuid.UUID) -> None:
             if reg.get("duplicate"):
                 f.status = "duplicate"
                 f.error = str(reg["message"])
+            elif reg.get("dataset_id"):
+                ds_id = uuid.UUID(str(reg["dataset_id"]))
+                ds = db.scalars(select(Dataset).where(Dataset.id == ds_id)).first()
+                if ds is not None:
+                    ds.suggestions = suggestions
+                    ds.join_keys = detect_candidate_join_keys(db, tenant_id, file_id, profiles)
             db.commit()
     except Exception as exc:
         with SessionLocal() as db:

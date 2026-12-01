@@ -283,6 +283,7 @@ class Dataset(Base):
         UUID(as_uuid=True), ForeignKey("files.id", ondelete="SET NULL"), nullable=True
     )
     join_keys: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list)
+    suggestions: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

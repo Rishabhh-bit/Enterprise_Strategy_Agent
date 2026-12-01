@@ -5,10 +5,101 @@ import uuid
 from pathlib import Path
 from typing import Any, Literal
 
+import duckdb
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from esa.models import Dataset, File, TableProfile
+
+
+def _quote_ident(name: str) -> str:
+    return '"' + name.replace('"', '""') + '"'
+
+
+def generate_dataset_suggestions(
+    parquet_path: Path,
+    table_alias: str,
+    profiles: list[dict[str, Any]],
+    max_suggestions: int = 6,
+) -> list[str]:
+    """Propose schema-grounded questions and keep only those returning rows in DuckDB."""
+    numeric_types = ("int", "float", "double", "decimal", "numeric", "real")
+    date_types = ("date", "time", "timestamp")
+    text_types = ("varchar", "str", "string", "text", "utf8", "large_utf8")
+
+    num_cols: list[str] = []
+    cat_cols: list[str] = []
+    date_cols: list[str] = []
+    for p in profiles:
+        cname = str(p["column_name"])
+        dtype = str(p.get("dtype", "")).lower()
+        distinct = int(p.get("distinct_count") or 0)
+        if any(t in dtype for t in date_types):
+            date_cols.append(cname)
+        elif any(t in dtype for t in numeric_types) and not cname.lower().endswith("_id"):
+            num_cols.append(cname)
+        elif any(t in dtype for t in text_types) and 1 <= distinct <= 50:
+            cat_cols.append(cname)
+
+    qtable = _quote_ident(table_alias)
+    candidates: list[tuple[str, str]] = []
+    if num_cols and cat_cols:
+        nc, cc = num_cols[0], cat_cols[0]
+        candidates.append(
+            (
+                f"What is total {nc} by {cc} in {table_alias}?",
+                f"SELECT {_quote_ident(cc)}, SUM({_quote_ident(nc)}) AS total_val "
+                f"FROM {qtable} GROUP BY {_quote_ident(cc)} ORDER BY total_val DESC LIMIT 10",
+            )
+        )
+    for nc in num_cols[:2]:
+        candidates.append(
+            (
+                f"What are the total and average {nc} values in {table_alias}?",
+                f"SELECT SUM({_quote_ident(nc)}) AS total_val, AVG({_quote_ident(nc)}) AS avg_val "
+                f"FROM {qtable} WHERE {_quote_ident(nc)} IS NOT NULL",
+            )
+        )
+    for cc in cat_cols[:2]:
+        candidates.append(
+            (
+                f"How are records distributed by {cc} in {table_alias}?",
+                f"SELECT {_quote_ident(cc)}, COUNT(*) AS row_count "
+                f"FROM {qtable} GROUP BY {_quote_ident(cc)} ORDER BY row_count DESC LIMIT 10",
+            )
+        )
+    for dc in date_cols[:1]:
+        candidates.append(
+            (
+                f"What is the date range of {dc} in {table_alias}?",
+                f"SELECT MIN({_quote_ident(dc)}) AS min_dt, MAX({_quote_ident(dc)}) AS max_dt, "
+                f"COUNT(*) AS row_count FROM {qtable}",
+            )
+        )
+    candidates.append(
+        (
+            f"How many total rows are in {table_alias}?",
+            f"SELECT COUNT(*) AS row_count FROM {qtable}",
+        )
+    )
+
+    verified: list[str] = []
+    src = str(parquet_path).replace("'", "''")
+    con = duckdb.connect(":memory:")
+    try:
+        con.execute(f"CREATE VIEW {qtable} AS SELECT * FROM read_parquet('{src}')")
+        for question, sql in candidates:
+            if len(verified) >= max_suggestions:
+                break
+            try:
+                rows = con.execute(sql).fetchall()
+                if rows and any(val is not None for val in rows[0]):
+                    verified.append(question)
+            except Exception:
+                continue
+    finally:
+        con.close()
+    return verified
 
 
 def detect_candidate_join_keys(
@@ -137,6 +228,7 @@ def register_dataset_for_file(
         current_file_id=file_obj.id,
     )
     db.add(ds)
+    db.flush()
     return {
         "duplicate": False,
         "message": None,

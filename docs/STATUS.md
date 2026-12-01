@@ -30,7 +30,8 @@ Honest status per task (`Done` / `Partial` / `Not started`). A task is `Done` on
 | P2.3 Ingestion on the worker | Done | [docs/proof/P2.3.md](proof/P2.3.md) (ARQ `ingest_file_job`, `ingest_stage`/`percent`, 200MB CSV DuckDB `peak_rss_mb=518.1 < 1GB`) |
 | P2.4 Data dictionary | Done | [docs/proof/P2.4.md](proof/P2.4.md) (`TableProfile.description`, `Dataset.join_keys`, `PATCH /files/{id}/dictionary`, `c_17` test passed) |
 | P2.5 Upload hardening | Done | [docs/proof/P2.5.md](proof/P2.5.md) (`head_object`, magic bytes, ClamAV hook, plan quotas; 4/4 hardening tests passed) |
-| P2.6–P2.8 | Not started | — |
+| P2.6 Generated suggestions | Done | [docs/proof/P2.6.md](proof/P2.6.md) (DuckDB-verified dataset suggestions, `GET /threads/suggestions` dynamic) |
+| P2.7–P2.8 | Not started | — |
 
 ## Phase 3: Durable Runs
 | Task | Status | Notes |
