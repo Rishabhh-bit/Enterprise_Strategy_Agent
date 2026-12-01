@@ -13,15 +13,17 @@ test('composer sends message and renders stub run answer and trace', async ({ pa
   await textarea.fill('What was Q3 churn?');
   await textarea.press('Enter');
 
-  // Answer from T1.4 stub run renders in Turn
+  // Answer when no sources are ready renders plain message + Open Sources link
   await expect(
-    page.getByText('Stub analysis complete. No live data sources are connected yet.')
+    page.getByText(
+      'No sources are ready in this workspace yet. Add a data file or document in Sources to ask questions.'
+    )
   ).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open Sources' })).toBeVisible();
 
-  // Collapsed trace line renders and expands to ordered steps
-  const traceToggle = page.getByRole('button', { name: /2 steps · 30 ms/ });
+  // Collapsed trace line renders and expands to step detail
+  const traceToggle = page.getByRole('button', { name: /1 steps/ });
   await expect(traceToggle).toBeVisible();
   await traceToggle.click();
-  await expect(page.getByText('stub route', { exact: true })).toBeVisible();
-  await expect(page.getByText('stub analysis complete', { exact: true })).toBeVisible();
+  await expect(page.getByText('no ready sources', { exact: true })).toBeVisible();
 });

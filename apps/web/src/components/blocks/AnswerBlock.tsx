@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import type { AnswerBlock as AnswerBlockType } from '../../../../../packages/schema/blocks.ts';
 import { useUiStore } from '../../lib/uiStore.ts';
 
@@ -5,7 +6,7 @@ interface Props {
   block: AnswerBlockType;
 }
 
-const CITE_RE = /\[(c\d+)\]/g;
+const CITE_RE = /\[([csr]\d+)\]/g;
 
 const AnswerBlock = ({ block }: Props) => {
   const openEvidence = useUiStore((s) => s.openEvidence);
@@ -29,6 +30,8 @@ const AnswerBlock = ({ block }: Props) => {
   }
   CITE_RE.lastIndex = 0;
 
+  const showSourcesAction = block.text.startsWith('No sources are ready in this workspace yet');
+
   return (
     <div className="ledger-answer">
       <p>
@@ -48,6 +51,13 @@ const AnswerBlock = ({ block }: Props) => {
           )
         )}
       </p>
+      {showSourcesAction && (
+        <p style={{ marginTop: 'var(--s2)' }}>
+          <Link to="/upload" className="btn-primary">
+            Open Sources
+          </Link>
+        </p>
+      )}
     </div>
   );
 };

@@ -1,4 +1,3 @@
-import asyncio
 import json
 import uuid
 from collections.abc import AsyncGenerator
@@ -274,19 +273,6 @@ async def stream_run_events(
         if user_msg and user_msg.blocks
         else ""
     )
-    has_ready_parquet = (
-        db.scalars(
-            select(File)
-            .where(
-                File.tenant_id == user.tenant_id,
-                File.status == "ready",
-                File.parquet_path.is_not(None),
-            )
-            .limit(1)
-        ).first()
-        is not None
-    )
-
     async def event_stream() -> AsyncGenerator[str, None]:
         def is_cancelled() -> bool:
             if run_id in _cancelled_runs:
@@ -296,104 +282,18 @@ async def stream_run_events(
                 r = check_db.scalars(select(Run).where(Run.id == run_id)).first()
                 return r is not None and r.status == "cancelled"
 
-        if has_ready_parquet:
-            async for ev_name, ev_data in execute_analysis_run(
-                run_id=run_id,
-                thread_id=thread_id,
-                tenant_id=tenant_id,
-                user_id=user.id,
-                user_email=user.email,
-                user_role=user.role,
-                question=question_text,
-                scope=scope,
-                is_cancelled=is_cancelled,
-            ):
-                yield _format_sse(ev_name, ev_data)
-            return
-
-        yield _format_sse(
-            "plan",
-            {
-                "route": {"intents": [{"type": "data_analysis", "confidence": 1.0}]},
-                "graph": [
-                    {"agent": "router", "deps": []},
-                    {"agent": "analyst", "deps": ["router"]},
-                ],
-            },
-        )
-        await asyncio.sleep(0)
-
-        if is_cancelled():
-            yield _format_sse(
-                "error", {"code": "cancelled", "message": "Run cancelled", "retriable": False}
-            )
-            return
-
-        yield _format_sse("step_start", {"agent": "router", "label": "Routing query"})
-        await asyncio.sleep(0)
-        yield _format_sse("step_done", {"agent": "router", "ms": 12, "detail": "stub route"})
-
-        if is_cancelled():
-            yield _format_sse(
-                "error", {"code": "cancelled", "message": "Run cancelled", "retriable": False}
-            )
-            return
-
-        yield _format_sse("step_start", {"agent": "analyst", "label": "Running stub analysis"})
-        await asyncio.sleep(0)
-        yield _format_sse(
-            "step_done", {"agent": "analyst", "ms": 18, "detail": "stub analysis complete"}
-        )
-
-        if is_cancelled():
-            yield _format_sse(
-                "error", {"code": "cancelled", "message": "Run cancelled", "retriable": False}
-            )
-            return
-
-        answer_block: dict[str, Any] = {
-            "type": "answer",
-            "text": "Stub analysis complete. No live data sources are connected yet.",
-            "cites": [],
-        }
-        caveats_block: dict[str, Any] = {
-            "type": "caveats",
-            "items": ["Stub run: no datasets or documents were queried."],
-        }
-        trace_block: dict[str, Any] = {
-            "type": "trace",
-            "steps": [
-                {"agent": "router", "ms": 12, "detail": "stub route"},
-                {"agent": "analyst", "ms": 18, "detail": "stub analysis complete"},
-            ],
-            "total_ms": 30,
-            "cost_usd": 0.0,
-        }
-
-        yield _format_sse("block", answer_block)
-        yield _format_sse("block", caveats_block)
-        yield _format_sse("block", trace_block)
-
-        assistant_msg_id = uuid.uuid4()
-        with SessionLocal() as write_db:
-            set_tenant_context(write_db, tenant_id)
-            write_db.add(
-                Message(
-                    id=assistant_msg_id,
-                    tenant_id=tenant_id,
-                    thread_id=thread_id,
-                    role="assistant",
-                    blocks=[answer_block, caveats_block, trace_block],
-                    citations={},
-                )
-            )
-            r = write_db.scalars(select(Run).where(Run.id == run_id)).first()
-            if r is not None:
-                r.status = "done"
-                r.latency_ms = 30
-            write_db.commit()
-
-        yield _format_sse("done", {"message_id": str(assistant_msg_id)})
+        async for ev_name, ev_data in execute_analysis_run(
+            run_id=run_id,
+            thread_id=thread_id,
+            tenant_id=tenant_id,
+            user_id=user.id,
+            user_email=user.email,
+            user_role=user.role,
+            question=question_text,
+            scope=scope,
+            is_cancelled=is_cancelled,
+        ):
+            yield _format_sse(ev_name, ev_data)
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")
 
