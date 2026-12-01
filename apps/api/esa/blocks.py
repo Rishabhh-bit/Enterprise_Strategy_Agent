@@ -49,6 +49,8 @@ class BriefOption(BaseModel):
     effect: str
     cost: str
     time_to_impact: str
+    assumption: bool = False
+    basis: str | None = None
 
 
 class BriefBlock(BaseModel):

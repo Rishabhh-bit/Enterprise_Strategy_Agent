@@ -25,7 +25,24 @@ const BriefBlock = ({ block }: Props) => (
         <tbody>
           {block.options.map((opt, i) => (
             <tr key={i}>
-              <td>{opt.name}</td>
+              <td>
+                {opt.name}
+                {opt.assumption && (
+                  <span
+                    className="mono"
+                    title={opt.basis || 'Assumed estimate'}
+                    style={{
+                      marginLeft: 'var(--s2)',
+                      fontSize: '11px',
+                      border: '1px solid var(--rule)',
+                      padding: '1px 4px',
+                      color: 'var(--ink-2)',
+                    }}
+                  >
+                    Assumption
+                  </span>
+                )}
+              </td>
               <td>{opt.effect}</td>
               <td className="num">{opt.cost}</td>
               <td>{opt.time_to_impact}</td>
