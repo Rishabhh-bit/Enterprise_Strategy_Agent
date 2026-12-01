@@ -41,7 +41,8 @@ Honest status per task (`Done` / `Partial` / `Not started`). A task is `Done` on
 ## Phase 4: Accounts for Real Customers
 | Task | Status | Notes |
 |---|---|---|
-| P4.1–P4.8 | Not started | — |
+| P4.1 Email | Partial | [docs/proof/P4.1.md](proof/P4.1.md) (Resend/SMTP/SES providers + 5 templates built & tested; needs live provider key for prod) |
+| P4.2–P4.8 | Not started | — |
 
 ## Phase 5: Billing and Plans
 | Task | Status | Notes |

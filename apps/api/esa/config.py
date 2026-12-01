@@ -37,6 +37,14 @@ class Settings(BaseSettings):
     esa_clamav_enabled: bool = False
     esa_clamav_host: str = "localhost"
     esa_clamav_port: int = 3310
+    esa_email_provider: str = "console"
+    esa_email_from: str = "noreply@esa.local"
+    esa_resend_api_key: str = ""
+    esa_smtp_host: str = ""
+    esa_smtp_port: int = 587
+    esa_smtp_user: str = ""
+    esa_smtp_password: str = ""
+    esa_app_base_url: str = "http://localhost:5173"
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
 
