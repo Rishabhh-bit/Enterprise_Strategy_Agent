@@ -9,6 +9,7 @@ from esa.db import verify_non_superuser_db_role
 from esa.observability import observability_middleware, render_prometheus_metrics
 from esa.routers.admin import router as admin_router
 from esa.routers.auth import router as auth_router
+from esa.routers.billing import router as billing_router
 from esa.routers.briefs import router as briefs_router
 from esa.routers.files import router as files_router
 from esa.routers.results import router as results_router
@@ -38,6 +39,7 @@ app.middleware("http")(csrf_origin_middleware)
 
 app.include_router(admin_router)
 app.include_router(auth_router)
+app.include_router(billing_router)
 app.include_router(briefs_router)
 app.include_router(files_router)
 app.include_router(results_router)

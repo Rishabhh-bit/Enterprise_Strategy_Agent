@@ -7,29 +7,12 @@ from sqlalchemy.orm import Session
 
 from esa.db import set_tenant_context
 from esa.models import File, Run, Tenant
+from esa.plans import get_plan
 
 PLAN_DAILY_COST_CEILING_USD: dict[str, float] = {
     "free": 1.0,
     "pro": 25.0,
     "enterprise": 250.0,
-}
-
-PLAN_STORAGE_LIMITS: dict[str, dict[str, int]] = {
-    "free": {
-        "max_file_bytes": 50 * 1024 * 1024,
-        "max_storage_bytes": 500 * 1024 * 1024,
-        "max_files": 25,
-    },
-    "pro": {
-        "max_file_bytes": 250 * 1024 * 1024,
-        "max_storage_bytes": 10 * 1024 * 1024 * 1024,
-        "max_files": 500,
-    },
-    "enterprise": {
-        "max_file_bytes": 1024 * 1024 * 1024,
-        "max_storage_bytes": 100 * 1024 * 1024 * 1024,
-        "max_files": 10000,
-    },
 }
 
 USER_RUNS_PER_HOUR = 30
@@ -38,8 +21,12 @@ USER_MAX_CONCURRENT_RUNS = 2
 
 def get_tenant_plan_storage_limits(db: Session, tenant_id: uuid.UUID) -> dict[str, int]:
     tenant = db.scalars(select(Tenant).where(Tenant.id == tenant_id)).first()
-    plan = tenant.plan if tenant else "free"
-    return PLAN_STORAGE_LIMITS.get(plan, PLAN_STORAGE_LIMITS["free"])
+    spec = get_plan(tenant.plan if tenant else "free")
+    return {
+        "max_file_bytes": spec.limits.max_file_mb * 1024 * 1024,
+        "max_storage_bytes": int(spec.limits.storage_gb * 1024 * 1024 * 1024),
+        "max_files": spec.limits.max_files,
+    }
 
 
 def check_upload_limits(db: Session, tenant_id: uuid.UUID, new_bytes: int) -> None:
