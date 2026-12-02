@@ -9,6 +9,7 @@ from esa.auth import CurrentUser, append_audit_log, get_current_user, require_ro
 from esa.config import get_settings
 from esa.db import get_db, set_tenant_context
 from esa.export import export_brief_pdf, export_brief_pptx
+from esa.limits import assert_feature_enabled
 from esa.models import Export, Message
 from esa.storage import ensure_bucket, get_s3_client
 
@@ -25,6 +26,7 @@ def export_brief(
     format: Literal["pdf", "pptx"] = Query(default="pdf"),
 ) -> dict[str, str]:
     set_tenant_context(db, user.tenant_id)
+    assert_feature_enabled(db, user.tenant_id, "export_pdf" if format == "pdf" else "export_pptx")
     msg = db.scalars(
         select(Message).where(Message.id == message_id, Message.tenant_id == user.tenant_id)
     ).first()

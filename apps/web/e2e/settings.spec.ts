@@ -16,6 +16,8 @@ test('Settings shows Team, Audit log, Export my data, and Delete workspace for O
 
   await expect(page.getByRole('button', { name: 'Sign out of all devices' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Export my data' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Plan and usage' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Upgrade to Pro' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Team' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Audit log' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Delete workspace' })).toBeVisible();

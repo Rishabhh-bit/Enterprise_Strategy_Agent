@@ -1,9 +1,31 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api.ts';
 import { useSession } from '../lib/auth.ts';
 import { applyTheme, getStoredTheme, type ThemeChoice } from '../lib/theme.ts';
+
+interface BillingUsage {
+  plan_id: 'free' | 'pro' | 'enterprise';
+  plan_name: string;
+  subscription_status: string | null;
+  grace_period_ends_at: string | null;
+  runs_today: number;
+  runs_per_day: number;
+  llm_spend_month_usd: number;
+  llm_budget_usd_month: number;
+  storage_bytes: number;
+  storage_limit_bytes: number;
+  files_count: number;
+  max_files: number;
+  seats_used: number;
+  max_seats: number;
+  alert_level: string | null;
+}
+
+function formatMb(bytes: number): string {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 interface TeamMember {
   id: string;
@@ -23,16 +45,54 @@ interface AuditEntry {
 
 const Settings = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const qc = useQueryClient();
   const { data: user } = useSession();
   const [theme, setTheme] = useState<ThemeChoice>(() => getStoredTheme());
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<'Admin' | 'Analyst' | 'Viewer'>('Analyst');
   const [teamMsg, setTeamMsg] = useState<string | null>(null);
+  const [billingMsg, setBillingMsg] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const isAdmin = user?.role === 'Owner' || user?.role === 'Admin';
   const isOwner = user?.role === 'Owner';
+
+  const { data: usage } = useQuery<BillingUsage>({
+    queryKey: ['billing', 'usage'],
+    queryFn: () => apiFetch<BillingUsage>('/billing/usage'),
+  });
+
+  useEffect(() => {
+    if (searchParams.get('checkout') === 'success') {
+      setBillingMsg('Plan updated. All features are now active.');
+      qc.invalidateQueries({ queryKey: ['billing', 'usage'] });
+      qc.invalidateQueries({ queryKey: ['me'] });
+    }
+  }, [searchParams, qc]);
+
+  const startCheckout = async (plan: 'pro' | 'enterprise') => {
+    setBillingMsg(null);
+    try {
+      const res = await apiFetch<{ url: string }>('/billing/checkout', {
+        method: 'POST',
+        body: JSON.stringify({ plan }),
+      });
+      window.location.assign(res.url);
+    } catch (err) {
+      setBillingMsg(err instanceof Error ? err.message : 'Unable to start checkout.');
+    }
+  };
+
+  const openPortal = async () => {
+    setBillingMsg(null);
+    try {
+      const res = await apiFetch<{ url: string }>('/billing/portal', { method: 'POST' });
+      window.location.assign(res.url);
+    } catch (err) {
+      setBillingMsg(err instanceof Error ? err.message : 'Unable to open billing portal.');
+    }
+  };
 
   const { data: members = [] } = useQuery<TeamMember[]>({
     queryKey: ['admin', 'users'],
@@ -156,6 +216,86 @@ const Settings = () => {
             </div>
           </div>
         </div>
+
+        {usage && (
+          <section aria-label="Plan and usage">
+            <h3 style={{ fontSize: '16px', fontWeight: 600, marginBottom: 'var(--s2)' }}>
+              Plan and usage
+            </h3>
+            {billingMsg && (
+              <p className="muted" style={{ fontSize: '13px', marginBottom: 'var(--s2)' }}>
+                {billingMsg}
+              </p>
+            )}
+            {usage.alert_level && (
+              <p style={{ color: 'var(--down)', fontSize: '13px', marginBottom: 'var(--s2)' }}>
+                Usage has reached {usage.alert_level} of your plan limit.
+              </p>
+            )}
+            <div style={{ overflowX: 'auto', marginBottom: 'var(--s3)' }}>
+              <table>
+                <tbody>
+                  <tr>
+                    <td>Plan</td>
+                    <td className="mono">{usage.plan_name}</td>
+                  </tr>
+                  <tr>
+                    <td>Runs today</td>
+                    <td className="mono">
+                      {usage.runs_today} / {usage.runs_per_day}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Monthly LLM spend</td>
+                    <td className="mono">
+                      ${usage.llm_spend_month_usd.toFixed(2)} / $
+                      {usage.llm_budget_usd_month.toFixed(2)}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Storage</td>
+                    <td className="mono">
+                      {formatMb(usage.storage_bytes)} / {formatMb(usage.storage_limit_bytes)} (
+                      {usage.files_count} / {usage.max_files} files)
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>Seats</td>
+                    <td className="mono">
+                      {usage.seats_used} / {usage.max_seats}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            {isOwner && (
+              <div style={{ display: 'flex', gap: 'var(--s2)', flexWrap: 'wrap' }}>
+                {usage.plan_id === 'free' ? (
+                  <>
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={() => startCheckout('pro')}
+                    >
+                      Upgrade to Pro
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      onClick={() => startCheckout('enterprise')}
+                    >
+                      Upgrade to Enterprise
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" className="btn-ghost" onClick={openPortal}>
+                    Manage billing
+                  </button>
+                )}
+              </div>
+            )}
+          </section>
+        )}
 
         {isAdmin && (
           <section aria-label="Team members">

@@ -10,14 +10,14 @@ from typing import Annotated, Any, Literal
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from esa.auth import CurrentUser, append_audit_log, require_role
+from esa.auth import CurrentUser, append_audit_log, get_current_user, require_role
 from esa.config import get_settings
 from esa.db import get_db, set_tenant_context
-from esa.models import StripeEvent, Tenant
-from esa.plans import PLANS, PlanSpec
+from esa.models import File, Run, StripeEvent, Tenant, User
+from esa.plans import PLANS, PlanSpec, effective_plan_id, get_plan
 
 router = APIRouter(tags=["billing"])
 
@@ -31,6 +31,85 @@ class CheckoutRequest(BaseModel):
 @router.get("/plans", response_model=list[PlanSpec])
 def list_plans() -> list[PlanSpec]:
     return [PLANS["free"], PLANS["pro"], PLANS["enterprise"]]
+
+
+@router.get("/billing/usage")
+def get_billing_usage(
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict[str, Any]:
+    set_tenant_context(db, user.tenant_id)
+    tenant = db.scalars(select(Tenant).where(Tenant.id == user.tenant_id)).first()
+    eff_id = effective_plan_id(
+        tenant.plan if tenant else "free",
+        tenant.subscription_status if tenant else None,
+        tenant.grace_period_ends_at if tenant else None,
+    )
+    spec = get_plan(eff_id)
+
+    now = datetime.now(UTC)
+    day_ago = now - timedelta(days=1)
+    month_ago = now - timedelta(days=30)
+
+    runs_today = int(
+        db.scalar(
+            select(func.count(Run.id)).where(
+                Run.tenant_id == user.tenant_id,
+                Run.created_at >= day_ago,
+            )
+        )
+        or 0
+    )
+    llm_spend_month = float(
+        db.scalar(
+            select(func.coalesce(func.sum(Run.cost_usd), 0.0)).where(
+                Run.tenant_id == user.tenant_id,
+                Run.created_at >= month_ago,
+            )
+        )
+        or 0.0
+    )
+    files_count, storage_bytes = db.execute(
+        select(func.count(File.id), func.coalesce(func.sum(File.bytes), 0)).where(
+            File.tenant_id == user.tenant_id,
+            File.status != "error",
+        )
+    ).one()
+    seats_used = int(
+        db.scalar(select(func.count(User.id)).where(User.tenant_id == user.tenant_id)) or 0
+    )
+
+    storage_limit_bytes = int(spec.limits.storage_gb * 1024 * 1024 * 1024)
+    ratios = [
+        runs_today / max(spec.limits.runs_per_day, 1),
+        llm_spend_month / max(spec.limits.llm_budget_usd_month, 0.01),
+        int(storage_bytes or 0) / max(storage_limit_bytes, 1),
+    ]
+    max_ratio = max(ratios)
+    alert_level: str | None = "100%" if max_ratio >= 1.0 else ("80%" if max_ratio >= 0.8 else None)
+
+    return {
+        "plan_id": spec.id,
+        "plan_name": spec.name,
+        "subscription_status": tenant.subscription_status if tenant else None,
+        "grace_period_ends_at": (
+            tenant.grace_period_ends_at.isoformat()
+            if tenant and tenant.grace_period_ends_at
+            else None
+        ),
+        "runs_today": runs_today,
+        "runs_per_day": spec.limits.runs_per_day,
+        "llm_spend_month_usd": round(llm_spend_month, 4),
+        "llm_budget_usd_month": spec.limits.llm_budget_usd_month,
+        "storage_bytes": int(storage_bytes or 0),
+        "storage_limit_bytes": storage_limit_bytes,
+        "files_count": int(files_count or 0),
+        "max_files": spec.limits.max_files,
+        "seats_used": seats_used,
+        "max_seats": spec.limits.seats,
+        "features": spec.features.model_dump(),
+        "alert_level": alert_level,
+    }
 
 
 @router.post("/billing/checkout")

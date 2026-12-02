@@ -23,6 +23,13 @@ const Reports = () => {
   const [exporting, setExporting] = useState<string | null>(null);
   const [error, setError] = useState('');
 
+  const { data: usage } = useQuery<{ features: { export_pdf: boolean; export_pptx: boolean } }>({
+    queryKey: ['billing', 'usage'],
+    queryFn: () =>
+      apiFetch<{ features: { export_pdf: boolean; export_pptx: boolean } }>('/billing/usage'),
+  });
+  const exportsLocked = usage ? !usage.features.export_pdf && !usage.features.export_pptx : false;
+
   const { data: briefs = [] } = useQuery<BriefMessageItem[]>({
     queryKey: ['briefs', 'messages'],
     queryFn: () => apiFetch<BriefMessageItem[]>('/briefs/messages'),
@@ -52,6 +59,29 @@ const Reports = () => {
   return (
     <div>
       <h1 style={{ fontSize: '20px', fontWeight: 600, marginBottom: 'var(--s2)' }}>Briefs</h1>
+      {exportsLocked && (
+        <div
+          style={{
+            border: '1px solid var(--rule)',
+            background: 'var(--surface)',
+            padding: 'var(--s4)',
+            borderRadius: 'var(--radius)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 'var(--s3)',
+            flexWrap: 'wrap',
+            marginBottom: 'var(--s4)',
+          }}
+        >
+          <span className="muted" style={{ fontSize: '13px' }}>
+            PDF and PPTX brief exports require a Pro or Enterprise plan.
+          </span>
+          <button type="button" className="btn-primary" onClick={() => navigate('/settings')}>
+            Upgrade to Pro
+          </button>
+        </div>
+      )}
       {error && (
         <p style={{ color: 'var(--down)', marginBottom: 'var(--s3)', fontSize: '13px' }}>
           {error}

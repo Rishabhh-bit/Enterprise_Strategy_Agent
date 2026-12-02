@@ -16,6 +16,10 @@ def test_watches_crud_and_threshold_crossing() -> None:
     assert login.status_code == 200
     tenant_id = uuid.UUID(login.json()["tenant_id"])
 
+    with SessionLocal() as db:
+        db.execute(text("UPDATE tenants SET plan = 'pro' WHERE id = :tid"), {"tid": tenant_id})
+        db.commit()
+
     try:
         # Create watch
         c_resp = client.post(
