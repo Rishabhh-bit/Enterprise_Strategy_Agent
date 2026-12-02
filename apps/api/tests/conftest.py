@@ -95,15 +95,18 @@ def _delete_test_bucket(bucket: str) -> None:
 def isolated_test_env() -> Generator[None, None, None]:
     from esa.config import get_settings
     from esa.db import engine
+    from esa.email import set_test_email_provider
     from esa.embeddings import set_test_embedding_provider
     from esa.llm import set_test_llm_client
     from esa.storage import ensure_bucket
+    from tests.support.fake_email import FakeEmailProvider
     from tests.support.fake_embeddings import FakeEmbeddingProvider
     from tests.support.fake_llm import FakeLLMClient
 
     get_settings.cache_clear()
     set_test_llm_client(FakeLLMClient())
     set_test_embedding_provider(FakeEmbeddingProvider(get_settings().embedding_dim))
+    set_test_email_provider(FakeEmailProvider())
     admin_url = _admin_db_url()
     _recreate_test_database(admin_url)
 

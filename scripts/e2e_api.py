@@ -24,6 +24,7 @@ os.environ["ESA_ENV"] = "test"
 os.environ["DATABASE_URL"] = APP_DB_URL
 os.environ["S3_BUCKET"] = TEST_BUCKET
 os.environ["ESA_CORS_ORIGINS"] = "http://localhost:5174"
+os.environ["ESA_E2E_AUTO_VERIFY"] = "1"
 
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402

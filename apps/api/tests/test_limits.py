@@ -5,6 +5,7 @@ from esa.main import app
 from esa.models import Message, Run
 from fastapi.testclient import TestClient
 from sqlalchemy import text
+from tests.support.fake_email import verify_last_signup_email
 
 
 def test_daily_cost_ceiling_blocks_new_runs() -> None:
@@ -12,6 +13,7 @@ def test_daily_cost_ceiling_blocks_new_runs() -> None:
     client = TestClient(app, base_url="https://testserver")
     login = client.post("/auth/signup", json={"email": email, "password": "secret-password"})
     assert login.status_code == 200
+    verify_last_signup_email(client)
     tenant_id = uuid.UUID(login.json()["tenant_id"])
 
     try:

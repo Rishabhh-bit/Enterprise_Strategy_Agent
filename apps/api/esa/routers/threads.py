@@ -15,7 +15,7 @@ from esa.auth import CurrentUser, get_current_user
 from esa.config import get_settings
 from esa.db import SessionLocal, get_db, set_tenant_context
 from esa.limits import check_run_limits
-from esa.models import Dataset, File, Message, Run, RunEvent, Thread
+from esa.models import Dataset, File, Message, Run, RunEvent, Thread, User
 from esa.runs import TERMINAL_EVENTS, run_durable_execution
 
 router = APIRouter(tags=["threads"])
@@ -245,6 +245,12 @@ def post_message(
     db: Annotated[Session, Depends(get_db)],
 ) -> RunCreatedOut:
     set_tenant_context(db, user.tenant_id)
+    db_user = db.scalars(select(User).where(User.id == user.id)).first()
+    if db_user is not None and not db_user.email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Please verify your email address before running analyses.",
+        )
     check_run_limits(db, user.tenant_id, user_id=user.id)
     thread = db.scalars(select(Thread).where(Thread.id == thread_id)).first()
     if thread is None:

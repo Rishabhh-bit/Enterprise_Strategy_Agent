@@ -7,6 +7,7 @@ from esa.models import Message, Run, RunEvent
 from esa.runs import run_durable_execution
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
+from tests.support.fake_email import verify_last_signup_email
 
 
 def test_durable_run_events_tail_and_idempotency() -> None:
@@ -17,6 +18,7 @@ def test_durable_run_events_tail_and_idempotency() -> None:
             json={"email": email, "password": "StrongPassword123!", "tenant_name": "Durable Org"},
         )
         assert signup.status_code == 200
+        verify_last_signup_email(client)
         tenant_id = uuid.UUID(signup.json()["tenant_id"])
         user_id = uuid.UUID(signup.json()["id"])
 
@@ -95,6 +97,7 @@ def test_get_thread_reports_active_run_id() -> None:
             json={"email": email, "password": "StrongPassword123!", "tenant_name": "Active Org"},
         )
         assert signup.status_code == 200
+        verify_last_signup_email(client)
         tenant_id = uuid.UUID(signup.json()["tenant_id"])
 
         t_resp = client.post("/threads", json={"title": "Active run test"})
