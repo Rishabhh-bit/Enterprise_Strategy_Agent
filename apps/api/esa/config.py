@@ -52,6 +52,7 @@ class Settings(BaseSettings):
     stripe_webhook_secret: str = ""
     stripe_price_pro: str = ""
     stripe_price_enterprise: str = ""
+    esa_sentry_dsn: str = ""
 
     embedding_dim: int = 1024
 

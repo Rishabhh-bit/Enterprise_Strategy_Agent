@@ -75,7 +75,15 @@ Honest status per task (`Done` / `Partial` / `Not started`). A task is `Done` on
 ## Phase 7: Ship It
 | Task | Status | Notes |
 |---|---|---|
-| P7.1–P7.9 | Not started | — |
+| P7.1 Production Dockerfiles & Compose | Done | [docs/proof/P7.1.md](proof/P7.1.md) (`infra/Dockerfile.{api,worker,web}`, `infra/compose.prod.yaml`) |
+| P7.2 `.env.prod.example` & boot guards | Done | [docs/proof/P7.2.md](proof/P7.2.md) (`.env.prod.example`, `Settings.validate_prod_settings`) |
+| P7.3 One-shot migration service | Done | [docs/proof/P7.3.md](proof/P7.3.md) (`migrate` service running `alembic upgrade head` as `esa_migrator`) |
+| P7.4 Edge security (`Caddyfile`) | Done | [docs/proof/P7.4.md](proof/P7.4.md) (HSTS, CSP, `X-Frame-Options`, `/metrics` 404, 52MB body cap) |
+| P7.5 Observability & alerting | Done | [docs/proof/P7.5.md](proof/P7.5.md) (JSON logs w/ `tenant_id`, optional Sentry DSN, `docs/OBSERVABILITY.md`) |
+| P7.6 Backup & restore roundtrip | Done | [docs/proof/P7.6.md](proof/P7.6.md) (`scripts/backup_pg.sh`, `restore_pg.sh`, verified `0019_demo_feedback_saved` roundtrip) |
+| P7.7 CI audit gates | Done | [docs/proof/P7.7.md](proof/P7.7.md) (`npm audit --audit-level=high` & `pip-audit` in `.github/workflows/ci.yml`) |
+| P7.8 Single-VM deploy guide | Done | [docs/proof/P7.8.md](proof/P7.8.md) (`docs/DEPLOY.md`) |
+| P7.9 Load test script | Done | [docs/proof/P7.9.md](proof/P7.9.md) (`scripts/load_k6.js` 50 VUs) |
 
 ## Phase 8: Legal and Trust
 | Task | Status | Notes |

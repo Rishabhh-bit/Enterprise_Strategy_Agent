@@ -37,11 +37,13 @@ async def observability_middleware(
     _duration_ms_sum += ms
     _duration_ms_count += 1
 
+    tenant_id = getattr(request.state, "tenant_id", None)
     # Section 8: log IDs and timings only; never log document text, SQL results, or secrets
     logger.info(
         json.dumps(
             {
                 "request_id": req_id,
+                "tenant_id": str(tenant_id) if tenant_id else None,
                 "method": request.method,
                 "path": request.url.path,
                 "status": response.status_code,
@@ -51,6 +53,20 @@ async def observability_middleware(
     )
     response.headers["X-Request-Id"] = req_id
     return response
+
+
+def init_observability(sentry_dsn: str) -> bool:
+    """Initialize optional Sentry error reporting when ESA_SENTRY_DSN is configured."""
+    if not sentry_dsn:
+        return False
+    try:
+        import sentry_sdk  # type: ignore[import-not-found]
+
+        sentry_sdk.init(dsn=sentry_dsn, traces_sample_rate=0.1)
+        return True
+    except ImportError:
+        logger.warning("ESA_SENTRY_DSN is set but sentry-sdk is not installed")
+        return False
 
 
 def render_prometheus_metrics() -> str:
