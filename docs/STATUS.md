@@ -54,7 +54,8 @@ Honest status per task (`Done` / `Partial` / `Not started`). A task is `Done` on
 | Task | Status | Notes |
 |---|---|---|
 | P5.1 One source of truth | Done | [docs/proof/P5.1.md](proof/P5.1.md) (`esa/plans.py`, `GET /plans`, `limits.py` wired, `docs/UNIT_ECONOMICS.md`) |
-| P5.2–P5.4 | Not started | — |
+| P5.2 Stripe | Partial | [docs/proof/P5.2.md](proof/P5.2.md) (Checkout, Portal, signed webhook + `stripe_events` idempotency, 7-day grace; needs live Stripe keys for CLI test) |
+| P5.3–P5.4 | Not started | — |
 
 ## Phase 6: Product Experience
 | Task | Status | Notes |
