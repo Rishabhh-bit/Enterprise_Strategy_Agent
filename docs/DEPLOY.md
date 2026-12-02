@@ -28,4 +28,4 @@ curl -i https://app.example.com/metrics
 ```
 
 ## 5. Backups
-Schedule `./scripts/backup_pg.sh` daily via cron and sync dumps off-box (see [docs/BACKUP_RESTORE.md](BACKUP_RESTORE.md)).
+Schedule `./scripts/backup_pg.sh` daily via cron (using a superuser / `BYPASSRLS` role) and sync dumps off-box; restore with `./scripts/restore_pg.sh`.
