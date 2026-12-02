@@ -1,0 +1,33 @@
+{
+  "res_churn_monthly": {
+    "result_id": "res_churn_monthly",
+    "sql": "SELECT month, ROUND(100.0 * churned / active, 1) AS churn_pct FROM monthly_churn ORDER BY month;",
+    "row_count": 6,
+    "rows": [
+      {
+        "month": "2026-04",
+        "churn_pct": 3.4
+      },
+      {
+        "month": "2026-05",
+        "churn_pct": 3.6
+      },
+      {
+        "month": "2026-06",
+        "churn_pct": 3.8
+      },
+      {
+        "month": "2026-07",
+        "churn_pct": 4.0
+      },
+      {
+        "month": "2026-08",
+        "churn_pct": 4.2
+      },
+      {
+        "month": "2026-09",
+        "churn_pct": 4.4
+      }
+    ]
+  }
+}

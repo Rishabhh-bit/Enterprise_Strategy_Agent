@@ -1,0 +1,67 @@
+name: Deploy preview to GitHub Pages
+
+# Publishes a static, backend-free build of the web app (landing, pricing,
+# security, legal, and the interactive evidence demo). Sign-in and live
+# workspaces need the API and are not available on Pages.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "packages/schema/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - uses: actions/configure-pages@v5
+
+      - name: Install dependencies
+        working-directory: apps/web
+        run: npm ci
+
+      - name: Build static preview
+        working-directory: apps/web
+        env:
+          VITE_BASE: /${{ github.event.repository.name }}/
+          VITE_STATIC_PREVIEW: "true"
+        run: npm run build
+
+      # GitHub Pages has no SPA routing. Serving index.html as 404.html lets
+      # deep links such as /<repo>/demo load the app and let the router take over.
+      - name: SPA fallback for deep links
+        run: cp apps/web/dist/index.html apps/web/dist/404.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

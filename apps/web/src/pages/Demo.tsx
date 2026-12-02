@@ -5,6 +5,7 @@ import EvidencePanel from '../components/EvidencePanel.tsx';
 import Turn from '../components/blocks/Turn.tsx';
 import fullMessageFixture from '../fixtures/full-message.json';
 import { apiFetch } from '../lib/api.ts';
+import { STATIC_PREVIEW } from '../lib/preview.ts';
 import { useUiStore } from '../lib/uiStore.ts';
 
 const Demo = () => {
@@ -39,9 +40,11 @@ const Demo = () => {
               Click any footnote [1] or [2] to inspect the SQL query and source rows behind the answer.
             </p>
           </div>
-          <button type="button" className="btn-primary" disabled={loading} onClick={handleTrySample}>
-            {loading ? 'Creating workspace...' : 'Try with sample data'}
-          </button>
+          {!STATIC_PREVIEW && (
+            <button type="button" className="btn-primary" disabled={loading} onClick={handleTrySample}>
+              {loading ? 'Creating workspace...' : 'Try with sample data'}
+            </button>
+          )}
         </div>
 
         {error && <p style={{ color: 'var(--down)', fontSize: '13px' }}>{error}</p>}

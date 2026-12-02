@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api.ts';
+import { getDemoResult } from '../lib/demoResults.ts';
 import { useUiStore } from '../lib/uiStore.ts';
 import { CloseIcon, ExternalIcon } from '../ui/icons.tsx';
 import PdfPageViewer from './PdfPageViewer.tsx';
@@ -21,12 +22,14 @@ const EvidencePanel = () => {
   const citation = activeCitationId ? citations[activeCitationId] : undefined;
   const resultId = citation?.kind === 'query' ? citation.result_id ?? null : null;
 
-  const { data: resultData } = useQuery<ResultRowsResponse>({
+  const { data: fetchedData } = useQuery<ResultRowsResponse>({
     queryKey: ['evidence-rows', resultId],
     queryFn: () => apiFetch<ResultRowsResponse>(`/results/${resultId}/rows?limit=100&offset=0`),
     enabled: Boolean(evidenceOpen && resultId && UUID_RE.test(resultId)),
     retry: false,
   });
+
+  const resultData = getDemoResult(resultId) ?? fetchedData;
 
   useEffect(() => {
     if (!evidenceOpen) return;

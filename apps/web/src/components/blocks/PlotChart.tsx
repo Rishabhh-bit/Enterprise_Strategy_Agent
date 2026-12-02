@@ -166,7 +166,7 @@ export function buildPlotNode(
       fontFamily: 'var(--font-num)',
       fontSize: '11px',
     },
-    x: { line: true, tickSize: 4 },
+    x: kind === 'bar' ? { line: true, tickSize: 4, type: 'band' } : { line: true, tickSize: 4 },
     y: { grid: true, tickSize: 4 },
     marks,
   });

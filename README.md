@@ -6,6 +6,16 @@ Enterprise Strategy Agent (ESA) is a multi-tenant strategy & business intelligen
 
 ---
 
+## Live preview
+
+A static build of the interface (landing, pricing, security, legal, and the interactive evidence demo) is published to GitHub Pages:
+
+**https://rishabhh-bit.github.io/Enterprise_Strategy_Agent/**
+
+This is a preview only. Sign-in, uploads, and live analysis need the FastAPI backend, Postgres, Redis, and object storage, which GitHub Pages cannot run. See [docs/DEPLOY.md](docs/DEPLOY.md) for the full single-VM deployment.
+
+---
+
 ## Screenshots
 
 ### Landing Page (Light & Dark)

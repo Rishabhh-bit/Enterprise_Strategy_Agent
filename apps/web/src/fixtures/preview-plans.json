@@ -1,0 +1,65 @@
+[
+  {
+    "id": "free",
+    "name": "Free",
+    "price_monthly_usd": 0,
+    "limits": {
+      "runs_per_day": 20,
+      "llm_budget_usd_month": 5.0,
+      "storage_gb": 0.5,
+      "max_files": 25,
+      "max_file_mb": 50,
+      "seats": 2,
+      "retention_days": 30
+    },
+    "features": {
+      "watches": false,
+      "export_pdf": false,
+      "export_pptx": false,
+      "roles": false,
+      "audit_log": false
+    }
+  },
+  {
+    "id": "pro",
+    "name": "Pro",
+    "price_monthly_usd": 49,
+    "limits": {
+      "runs_per_day": 250,
+      "llm_budget_usd_month": 75.0,
+      "storage_gb": 10.0,
+      "max_files": 500,
+      "max_file_mb": 250,
+      "seats": 10,
+      "retention_days": 365
+    },
+    "features": {
+      "watches": true,
+      "export_pdf": true,
+      "export_pptx": true,
+      "roles": true,
+      "audit_log": true
+    }
+  },
+  {
+    "id": "enterprise",
+    "name": "Enterprise",
+    "price_monthly_usd": 299,
+    "limits": {
+      "runs_per_day": 2500,
+      "llm_budget_usd_month": 750.0,
+      "storage_gb": 100.0,
+      "max_files": 10000,
+      "max_file_mb": 1024,
+      "seats": 100,
+      "retention_days": 3650
+    },
+    "features": {
+      "watches": true,
+      "export_pdf": true,
+      "export_pptx": true,
+      "roles": true,
+      "audit_log": true
+    }
+  }
+]

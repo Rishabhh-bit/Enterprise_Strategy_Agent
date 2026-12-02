@@ -6,6 +6,8 @@ const API_TARGET = process.env.API_TARGET || 'http://127.0.0.1:8000'
 
 export default defineConfig({
   plugins: [react()],
+  // GitHub Pages serves project sites from /<repo>/; the Pages workflow sets VITE_BASE.
+  base: process.env.VITE_BASE || '/',
   server: {
     hmr: process.env.PLAYWRIGHT ? false : undefined,
     proxy: {

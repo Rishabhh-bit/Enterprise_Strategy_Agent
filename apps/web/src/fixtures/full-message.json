@@ -6,21 +6,40 @@
     {
       "type": "answer",
       "text": "Gross logo churn rose to 4.2% in Q3 2026 [c1], driven primarily by Mid-Market accounts on annual contracts [c2].",
-      "cites": ["c1", "c2"]
+      "cites": [
+        "c1",
+        "c2"
+      ]
     },
     {
       "type": "figures",
       "items": [
-        { "label": "Q3 Churn", "value": "4.2%", "delta": "+0.6pp", "unit": "%" },
-        { "label": "Accounts Lost", "value": "52", "delta": "+7" },
-        { "label": "ARR Impact", "value": "$410,000", "delta": "+$65,000" }
+        {
+          "label": "Q3 Churn",
+          "value": "4.2%",
+          "delta": "+0.6pp",
+          "unit": "%"
+        },
+        {
+          "label": "Accounts Lost",
+          "value": "52",
+          "delta": "+7"
+        },
+        {
+          "label": "ARR Impact",
+          "value": "$410,000",
+          "delta": "+$65,000"
+        }
       ]
     },
     {
       "type": "exhibit",
       "kind": "bar",
       "result_id": "res_churn_monthly",
-      "encoding": { "x": "month", "y": "churn_pct" },
+      "encoding": {
+        "x": "month",
+        "y": "churn_pct"
+      },
       "caption": "Exhibit 1. Monthly logo churn rate, Q2–Q3 2026."
     },
     {
@@ -31,13 +50,17 @@
           "name": "Proactive CSM outreach",
           "effect": "-0.8pp churn",
           "cost": "$45,000",
-          "time_to_impact": "30 days"
+          "time_to_impact": "30 days",
+          "assumption": true,
+          "basis": "Planning estimate for this example; not computed from the uploaded data."
         },
         {
           "name": "Usage-gated renewal discount",
           "effect": "-1.1pp churn",
           "cost": "$120,000",
-          "time_to_impact": "60 days"
+          "time_to_impact": "60 days",
+          "assumption": true,
+          "basis": "Planning estimate for this example; not computed from the uploaded data."
         }
       ],
       "recommendation": "Proactive CSM outreach",
@@ -64,9 +87,21 @@
     {
       "type": "trace",
       "steps": [
-        { "agent": "router", "ms": 42, "detail": "analysis + strategy" },
-        { "agent": "analyst", "ms": 380, "detail": "2 queries, 1,240 rows" },
-        { "agent": "strategy", "ms": 510, "detail": "2 options evaluated" }
+        {
+          "agent": "router",
+          "ms": 42,
+          "detail": "analysis + strategy"
+        },
+        {
+          "agent": "analyst",
+          "ms": 380,
+          "detail": "2 queries, 1,240 rows"
+        },
+        {
+          "agent": "strategy",
+          "ms": 510,
+          "detail": "2 options evaluated"
+        }
       ],
       "total_ms": 932,
       "cost_usd": 0.0042
@@ -85,7 +120,10 @@
       "kind": "passage",
       "file_id": "file_q3_notes",
       "page": 3,
-      "span": [120, 248]
+      "span": [
+        120,
+        248
+      ]
     }
   }
 }

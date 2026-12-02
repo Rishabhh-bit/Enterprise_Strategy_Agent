@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ExhibitBlock as ExhibitBlockType } from '../../../../../packages/schema/blocks.ts';
 import { apiFetch } from '../../lib/api.ts';
+import { getDemoResult } from '../../lib/demoResults.ts';
 import PlotChart, { exportPlotPng, serializePlotSvg } from './PlotChart.tsx';
 
 interface Props {
@@ -40,7 +41,7 @@ const Exhibit = ({ block, rows: propRows }: Props) => {
     retry: false,
   });
 
-  const rows = propRows ?? fetched?.rows ?? [];
+  const rows = propRows ?? getDemoResult(block.result_id)?.rows ?? fetched?.rows ?? [];
   const cols = rows.length > 0 ? Object.keys(rows[0]) : Object.values(block.encoding).map(String);
 
   const handleExportSvg = () => {

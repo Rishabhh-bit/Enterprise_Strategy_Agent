@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api.ts';
+import { STATIC_PREVIEW } from '../lib/preview.ts';
 
 interface PlanSpec {
   id: string;
@@ -71,11 +72,17 @@ const Pricing = () => {
         </div>
 
         <div style={{ display: 'flex', gap: 'var(--s3)' }}>
-          <Link to="/signup" className="btn-primary" style={{ textDecoration: 'none', padding: '8px 14px' }}>
-            Create account
-          </Link>
-          <Link to="/demo" className="btn-ghost" style={{ textDecoration: 'none', padding: '8px 14px' }}>
-            Try demo
+          {!STATIC_PREVIEW && (
+            <Link to="/signup" className="btn-primary" style={{ textDecoration: 'none', padding: '8px 14px' }}>
+              Create account
+            </Link>
+          )}
+          <Link
+            to="/demo"
+            className={STATIC_PREVIEW ? 'btn-primary' : 'btn-ghost'}
+            style={{ textDecoration: 'none', padding: '8px 14px' }}
+          >
+            {STATIC_PREVIEW ? 'See an example' : 'Try demo'}
           </Link>
         </div>
       </div>

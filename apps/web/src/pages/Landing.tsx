@@ -6,6 +6,7 @@ import EvidencePanel from '../components/EvidencePanel.tsx';
 import Turn from '../components/blocks/Turn.tsx';
 import fullMessageFixture from '../fixtures/full-message.json';
 import { apiFetch } from '../lib/api.ts';
+import { STATIC_PREVIEW } from '../lib/preview.ts';
 import { useUiStore } from '../lib/uiStore.ts';
 
 interface PlanSpec {
@@ -84,12 +85,16 @@ const Landing = () => {
           <Link to="/security" style={{ color: 'var(--ink-2)', textDecoration: 'none', fontSize: '14px' }}>
             Security
           </Link>
-          <Link to="/login" style={{ color: 'var(--ink)', textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}>
-            Sign in
-          </Link>
-          <Link to="/signup" className="btn-primary" style={{ textDecoration: 'none', padding: '6px 12px' }}>
-            Create account
-          </Link>
+          {!STATIC_PREVIEW && (
+            <>
+              <Link to="/login" style={{ color: 'var(--ink)', textDecoration: 'none', fontSize: '14px', fontWeight: 500 }}>
+                Sign in
+              </Link>
+              <Link to="/signup" className="btn-primary" style={{ textDecoration: 'none', padding: '6px 12px' }}>
+                Create account
+              </Link>
+            </>
+          )}
         </nav>
       </header>
 
@@ -111,21 +116,32 @@ const Landing = () => {
             Upload spreadsheets and policy documents, ask questions in plain English, and inspect every SQL query, chart, and cited passage behind each number.
           </p>
           <div style={{ display: 'flex', gap: 'var(--s3)', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="btn-primary"
-              disabled={startingDemo}
-              onClick={handleStartSample}
-            >
-              {startingDemo ? 'Preparing sample workspace...' : 'Try with sample data'}
-            </button>
-            <Link to="/demo" className="btn-ghost" style={{ textDecoration: 'none', padding: '8px 14px' }}>
-              See an example
-            </Link>
+            {STATIC_PREVIEW ? (
+              <Link to="/demo" className="btn-primary" style={{ textDecoration: 'none', padding: '8px 14px' }}>
+                See an example
+              </Link>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={startingDemo}
+                  onClick={handleStartSample}
+                >
+                  {startingDemo ? 'Preparing sample workspace...' : 'Try with sample data'}
+                </button>
+                <Link to="/demo" className="btn-ghost" style={{ textDecoration: 'none', padding: '8px 14px' }}>
+                  See an example
+                </Link>
+              </>
+            )}
           </div>
         </section>
 
         <section aria-label="Product exhibit">
+          <p className="muted" style={{ fontSize: '13px', marginBottom: 'var(--s2)' }}>
+            Example output on sample data.
+          </p>
           <div
             style={{
               display: 'grid',
@@ -173,7 +189,7 @@ const Landing = () => {
             <code className="mono">{'{sql_1.q3_churn_pct}'}</code>, which are resolved against deterministic DuckDB query results before any answer is shown.
           </p>
           <p className="mono muted" style={{ fontSize: '13px' }}>
-            Draft: &quot;Q3 churn reached {'{sql_1.q3_churn_pct}'}.&quot; -&gt; Verified: &quot;Q3 churn reached 4.8% [c1].&quot;
+            Draft: &quot;Q3 churn reached {'{sql_1.q3_churn_pct}'}.&quot; -&gt; Verified: &quot;Q3 churn reached 4.2% [c1].&quot;
           </p>
         </section>
 

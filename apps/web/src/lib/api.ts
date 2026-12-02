@@ -1,3 +1,5 @@
+import { PREVIEW_PLANS, PREVIEW_UNAVAILABLE_MESSAGE, STATIC_PREVIEW } from './preview.ts';
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -7,6 +9,11 @@ export class ApiError extends Error {
 }
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  if (STATIC_PREVIEW) {
+    if (path === '/plans') return PREVIEW_PLANS as unknown as T;
+    throw new ApiError(503, PREVIEW_UNAVAILABLE_MESSAGE);
+  }
+
   const res = await fetch(path, {
     credentials: 'include',
     headers: {

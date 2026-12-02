@@ -242,42 +242,337 @@ exports[`Ledger block components > renders Exhibit fixture 1`] = `
         <button
           type="button"
         >
+          Export CSV
+        </button>
+        <button
+          type="button"
+        >
           View data
+        </button>
+        <button
+          type="button"
+        >
+          Export SVG
+        </button>
+        <button
+          type="button"
+        >
+          Export PNG
         </button>
       </div>
     </div>
     <div
-      style="overflow-x: auto;"
+      class="exhibit-plot"
     >
-      <table>
-        <thead>
-          <tr>
-            <th>
-              month
-            </th>
-            <th>
-              churn_pct
-            </th>
-            <th>
-              segment
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td
-              class="muted"
-              colspan="3"
-            >
-              Result 
-              res_churn_monthly
-               (
-              bar
-              )
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <svg
+        class="plot-d6a7b5"
+        fill="currentColor"
+        font-family="system-ui, sans-serif"
+        font-size="10"
+        height="280"
+        style="background: transparent; color: var(--ink-2); font-family: var(--font-num); font-size: 11px;"
+        text-anchor="middle"
+        viewBox="0 0 640 280"
+        width="640"
+      >
+        <style>
+          :where(.plot-d6a7b5) {
+  --plot-background: white;
+  display: block;
+  height: auto;
+  height: intrinsic;
+  max-width: 100%;
+}
+:where(.plot-d6a7b5 text),
+:where(.plot-d6a7b5 tspan) {
+  white-space: pre;
+}
+        </style>
+        <g
+          aria-hidden="true"
+          aria-label="y-grid"
+          stroke="currentColor"
+          stroke-opacity="0.1"
+          transform="translate(0,0.5)"
+        >
+          <line
+            x1="48"
+            x2="620"
+            y1="244"
+            y2="244"
+          />
+          <line
+            x1="48"
+            x2="620"
+            y1="218.54545454545456"
+            y2="218.54545454545456"
+          />
+          <line
+            x1="48"
+            x2="620"
+            y1="193.09090909090907"
+            y2="193.09090909090907"
+          />
+          <line
+            x1="48"
+            x2="620"
+            y1="167.63636363636365"
+            y2="167.63636363636365"
+          />
+          <line
+            x1="48"
+            x2="620"
+            y1="142.1818181818182"
+            y2="142.1818181818182"
+          />
+          <line
+            x1="48"
+            x2="620"
+            y1="116.72727272727273"
+            y2="116.72727272727273"
+          />
+          <line
+            x1="48"
+            x2="620"
+            y1="91.2727272727273"
+            y2="91.2727272727273"
+          />
+          <line
+            x1="48"
+            x2="620"
+            y1="65.81818181818183"
+            y2="65.81818181818183"
+          />
+          <line
+            x1="48"
+            x2="620"
+            y1="40.363636363636374"
+            y2="40.363636363636374"
+          />
+        </g>
+        <g
+          aria-hidden="true"
+          aria-label="y-axis tick"
+          fill="none"
+          stroke="currentColor"
+          transform="translate(0,0.5)"
+        >
+          <path
+            d="M0,0L-4,0"
+            transform="translate(48,244)"
+          />
+          <path
+            d="M0,0L-4,0"
+            transform="translate(48,218.54545454545456)"
+          />
+          <path
+            d="M0,0L-4,0"
+            transform="translate(48,193.09090909090907)"
+          />
+          <path
+            d="M0,0L-4,0"
+            transform="translate(48,167.63636363636365)"
+          />
+          <path
+            d="M0,0L-4,0"
+            transform="translate(48,142.1818181818182)"
+          />
+          <path
+            d="M0,0L-4,0"
+            transform="translate(48,116.72727272727273)"
+          />
+          <path
+            d="M0,0L-4,0"
+            transform="translate(48,91.2727272727273)"
+          />
+          <path
+            d="M0,0L-4,0"
+            transform="translate(48,65.81818181818183)"
+          />
+          <path
+            d="M0,0L-4,0"
+            transform="translate(48,40.363636363636374)"
+          />
+        </g>
+        <g
+          aria-label="y-axis tick label"
+          font-variant="tabular-nums"
+          text-anchor="end"
+          transform="translate(-8.5,0.5)"
+        >
+          <text
+            transform="translate(48,244)"
+            y="0.32em"
+          >
+            0.0
+          </text>
+          <text
+            transform="translate(48,218.54545454545456)"
+            y="0.32em"
+          >
+            0.5
+          </text>
+          <text
+            transform="translate(48,193.09090909090907)"
+            y="0.32em"
+          >
+            1.0
+          </text>
+          <text
+            transform="translate(48,167.63636363636365)"
+            y="0.32em"
+          >
+            1.5
+          </text>
+          <text
+            transform="translate(48,142.1818181818182)"
+            y="0.32em"
+          >
+            2.0
+          </text>
+          <text
+            transform="translate(48,116.72727272727273)"
+            y="0.32em"
+          >
+            2.5
+          </text>
+          <text
+            transform="translate(48,91.2727272727273)"
+            y="0.32em"
+          >
+            3.0
+          </text>
+          <text
+            transform="translate(48,65.81818181818183)"
+            y="0.32em"
+          >
+            3.5
+          </text>
+          <text
+            transform="translate(48,40.363636363636374)"
+            y="0.32em"
+          >
+            4.0
+          </text>
+        </g>
+        <g
+          aria-label="y-axis label"
+          text-anchor="start"
+          transform="translate(-44.5,-16.5)"
+        >
+          <text
+            transform="translate(48,20)"
+            y="0.71em"
+          >
+            ↑ churn_pct
+          </text>
+        </g>
+        <line
+          aria-label="frame"
+          stroke="currentColor"
+          stroke-linecap="square"
+          transform="translate(0.5,0.5)"
+          x1="48"
+          x2="620"
+          y1="244"
+          y2="244"
+        />
+        <g
+          aria-hidden="true"
+          aria-label="x-axis tick"
+          fill="none"
+          stroke="currentColor"
+          transform="translate(42.5,0)"
+        >
+          <path
+            d="M0,0L0,4"
+            transform="translate(60,244)"
+          />
+          <path
+            d="M0,0L0,4"
+            transform="translate(153,244)"
+          />
+          <path
+            d="M0,0L0,4"
+            transform="translate(246,244)"
+          />
+          <path
+            d="M0,0L0,4"
+            transform="translate(339,244)"
+          />
+          <path
+            d="M0,0L0,4"
+            transform="translate(432,244)"
+          />
+          <path
+            d="M0,0L0,4"
+            transform="translate(525,244)"
+          />
+        </g>
+        <g
+          aria-label="x-axis tick label"
+          transform="translate(42.5,9.5)"
+        >
+          <text
+            transform="translate(60,244)"
+            y="0.71em"
+          >
+            2026-04
+          </text>
+          <text
+            transform="translate(153,244)"
+            y="0.71em"
+          >
+            2026-05
+          </text>
+          <text
+            transform="translate(246,244)"
+            y="0.71em"
+          >
+            2026-06
+          </text>
+          <text
+            transform="translate(339,244)"
+            y="0.71em"
+          >
+            2026-07
+          </text>
+          <text
+            transform="translate(432,244)"
+            y="0.71em"
+          >
+            2026-08
+          </text>
+          <text
+            transform="translate(525,244)"
+            y="0.71em"
+          >
+            2026-09
+          </text>
+        </g>
+        <g
+          aria-label="x-axis label"
+          transform="translate(0.5,33.5)"
+        >
+          <text
+            transform="translate(334,244)"
+          >
+            month
+          </text>
+        </g>
+        <g
+          aria-label="rule"
+          stroke="var(--rule)"
+          transform="translate(0,0.5)"
+        >
+          <line
+            x1="48"
+            x2="620"
+            y1="244"
+            y2="244"
+          />
+        </g>
+      </svg>
     </div>
   </figure>
 </div>
@@ -497,39 +792,378 @@ exports[`Ledger block components > renders full message fixture in order 1`] = `
           <button
             type="button"
           >
+            Export CSV
+          </button>
+          <button
+            type="button"
+          >
             View data
+          </button>
+          <button
+            type="button"
+          >
+            Export SVG
+          </button>
+          <button
+            type="button"
+          >
+            Export PNG
           </button>
         </div>
       </div>
       <div
-        style="overflow-x: auto;"
+        class="exhibit-plot"
       >
-        <table>
-          <thead>
-            <tr>
-              <th>
-                month
-              </th>
-              <th>
-                churn_pct
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td
-                class="muted"
-                colspan="2"
-              >
-                Result 
-                res_churn_monthly
-                 (
-                bar
-                )
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <svg
+          class="plot-d6a7b5"
+          fill="currentColor"
+          font-family="system-ui, sans-serif"
+          font-size="10"
+          height="280"
+          style="background: transparent; color: var(--ink-2); font-family: var(--font-num); font-size: 11px;"
+          text-anchor="middle"
+          viewBox="0 0 640 280"
+          width="640"
+        >
+          <style>
+            :where(.plot-d6a7b5) {
+  --plot-background: white;
+  display: block;
+  height: auto;
+  height: intrinsic;
+  max-width: 100%;
+}
+:where(.plot-d6a7b5 text),
+:where(.plot-d6a7b5 tspan) {
+  white-space: pre;
+}
+          </style>
+          <g
+            aria-hidden="true"
+            aria-label="y-grid"
+            stroke="currentColor"
+            stroke-opacity="0.1"
+            transform="translate(0,0.5)"
+          >
+            <line
+              x1="48"
+              x2="620"
+              y1="244"
+              y2="244"
+            />
+            <line
+              x1="48"
+              x2="620"
+              y1="218.54545454545456"
+              y2="218.54545454545456"
+            />
+            <line
+              x1="48"
+              x2="620"
+              y1="193.09090909090907"
+              y2="193.09090909090907"
+            />
+            <line
+              x1="48"
+              x2="620"
+              y1="167.63636363636365"
+              y2="167.63636363636365"
+            />
+            <line
+              x1="48"
+              x2="620"
+              y1="142.1818181818182"
+              y2="142.1818181818182"
+            />
+            <line
+              x1="48"
+              x2="620"
+              y1="116.72727272727273"
+              y2="116.72727272727273"
+            />
+            <line
+              x1="48"
+              x2="620"
+              y1="91.2727272727273"
+              y2="91.2727272727273"
+            />
+            <line
+              x1="48"
+              x2="620"
+              y1="65.81818181818183"
+              y2="65.81818181818183"
+            />
+            <line
+              x1="48"
+              x2="620"
+              y1="40.363636363636374"
+              y2="40.363636363636374"
+            />
+          </g>
+          <g
+            aria-hidden="true"
+            aria-label="y-axis tick"
+            fill="none"
+            stroke="currentColor"
+            transform="translate(0,0.5)"
+          >
+            <path
+              d="M0,0L-4,0"
+              transform="translate(48,244)"
+            />
+            <path
+              d="M0,0L-4,0"
+              transform="translate(48,218.54545454545456)"
+            />
+            <path
+              d="M0,0L-4,0"
+              transform="translate(48,193.09090909090907)"
+            />
+            <path
+              d="M0,0L-4,0"
+              transform="translate(48,167.63636363636365)"
+            />
+            <path
+              d="M0,0L-4,0"
+              transform="translate(48,142.1818181818182)"
+            />
+            <path
+              d="M0,0L-4,0"
+              transform="translate(48,116.72727272727273)"
+            />
+            <path
+              d="M0,0L-4,0"
+              transform="translate(48,91.2727272727273)"
+            />
+            <path
+              d="M0,0L-4,0"
+              transform="translate(48,65.81818181818183)"
+            />
+            <path
+              d="M0,0L-4,0"
+              transform="translate(48,40.363636363636374)"
+            />
+          </g>
+          <g
+            aria-label="y-axis tick label"
+            font-variant="tabular-nums"
+            text-anchor="end"
+            transform="translate(-8.5,0.5)"
+          >
+            <text
+              transform="translate(48,244)"
+              y="0.32em"
+            >
+              0.0
+            </text>
+            <text
+              transform="translate(48,218.54545454545456)"
+              y="0.32em"
+            >
+              0.5
+            </text>
+            <text
+              transform="translate(48,193.09090909090907)"
+              y="0.32em"
+            >
+              1.0
+            </text>
+            <text
+              transform="translate(48,167.63636363636365)"
+              y="0.32em"
+            >
+              1.5
+            </text>
+            <text
+              transform="translate(48,142.1818181818182)"
+              y="0.32em"
+            >
+              2.0
+            </text>
+            <text
+              transform="translate(48,116.72727272727273)"
+              y="0.32em"
+            >
+              2.5
+            </text>
+            <text
+              transform="translate(48,91.2727272727273)"
+              y="0.32em"
+            >
+              3.0
+            </text>
+            <text
+              transform="translate(48,65.81818181818183)"
+              y="0.32em"
+            >
+              3.5
+            </text>
+            <text
+              transform="translate(48,40.363636363636374)"
+              y="0.32em"
+            >
+              4.0
+            </text>
+          </g>
+          <g
+            aria-label="y-axis label"
+            text-anchor="start"
+            transform="translate(-44.5,-16.5)"
+          >
+            <text
+              transform="translate(48,20)"
+              y="0.71em"
+            >
+              ↑ churn_pct
+            </text>
+          </g>
+          <line
+            aria-label="frame"
+            stroke="currentColor"
+            stroke-linecap="square"
+            transform="translate(0.5,0.5)"
+            x1="48"
+            x2="620"
+            y1="244"
+            y2="244"
+          />
+          <g
+            aria-hidden="true"
+            aria-label="x-axis tick"
+            fill="none"
+            stroke="currentColor"
+            transform="translate(42.5,0)"
+          >
+            <path
+              d="M0,0L0,4"
+              transform="translate(60,244)"
+            />
+            <path
+              d="M0,0L0,4"
+              transform="translate(153,244)"
+            />
+            <path
+              d="M0,0L0,4"
+              transform="translate(246,244)"
+            />
+            <path
+              d="M0,0L0,4"
+              transform="translate(339,244)"
+            />
+            <path
+              d="M0,0L0,4"
+              transform="translate(432,244)"
+            />
+            <path
+              d="M0,0L0,4"
+              transform="translate(525,244)"
+            />
+          </g>
+          <g
+            aria-label="x-axis tick label"
+            transform="translate(42.5,9.5)"
+          >
+            <text
+              transform="translate(60,244)"
+              y="0.71em"
+            >
+              2026-04
+            </text>
+            <text
+              transform="translate(153,244)"
+              y="0.71em"
+            >
+              2026-05
+            </text>
+            <text
+              transform="translate(246,244)"
+              y="0.71em"
+            >
+              2026-06
+            </text>
+            <text
+              transform="translate(339,244)"
+              y="0.71em"
+            >
+              2026-07
+            </text>
+            <text
+              transform="translate(432,244)"
+              y="0.71em"
+            >
+              2026-08
+            </text>
+            <text
+              transform="translate(525,244)"
+              y="0.71em"
+            >
+              2026-09
+            </text>
+          </g>
+          <g
+            aria-label="x-axis label"
+            transform="translate(0.5,33.5)"
+          >
+            <text
+              transform="translate(334,244)"
+            >
+              month
+            </text>
+          </g>
+          <g
+            aria-label="rule"
+            stroke="var(--rule)"
+            transform="translate(0,0.5)"
+          >
+            <line
+              x1="48"
+              x2="620"
+              y1="244"
+              y2="244"
+            />
+          </g>
+          <g
+            aria-label="bar"
+            fill="var(--ink)"
+          >
+            <rect
+              height="173.09090909090907"
+              width="84"
+              x="60"
+              y="70.90909090909093"
+            />
+            <rect
+              height="183.27272727272725"
+              width="84"
+              x="153"
+              y="60.72727272727275"
+            />
+            <rect
+              height="193.45454545454544"
+              width="84"
+              x="246"
+              y="50.54545454545456"
+            />
+            <rect
+              height="203.63636363636363"
+              width="84"
+              x="339"
+              y="40.363636363636374"
+            />
+            <rect
+              height="213.8181818181818"
+              width="84"
+              x="432"
+              y="30.181818181818198"
+            />
+            <rect
+              height="224"
+              width="84"
+              x="525"
+              y="20"
+            />
+          </g>
+        </svg>
       </div>
     </figure>
     <section
@@ -580,6 +1214,13 @@ exports[`Ledger block components > renders full message fixture in order 1`] = `
               <tr>
                 <td>
                   Proactive CSM outreach
+                  <span
+                    class="mono"
+                    style="margin-left: var(--s2); font-size: 11px; border: 1px solid var(--rule); padding: 1px 4px; color: var(--ink-2);"
+                    title="Planning estimate for this example; not computed from the uploaded data."
+                  >
+                    Assumption
+                  </span>
                 </td>
                 <td>
                   -0.8pp churn
@@ -596,6 +1237,13 @@ exports[`Ledger block components > renders full message fixture in order 1`] = `
               <tr>
                 <td>
                   Usage-gated renewal discount
+                  <span
+                    class="mono"
+                    style="margin-left: var(--s2); font-size: 11px; border: 1px solid var(--rule); padding: 1px 4px; color: var(--ink-2);"
+                    title="Planning estimate for this example; not computed from the uploaded data."
+                  >
+                    Assumption
+                  </span>
                 </td>
                 <td>
                   -1.1pp churn

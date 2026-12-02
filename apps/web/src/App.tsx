@@ -12,7 +12,9 @@ import Upload from './pages/Upload.tsx';
 import Reports from './pages/Reports.tsx';
 import Settings from './pages/Settings.tsx';
 import Watches from './pages/Watches.tsx';
+import PreviewBanner from './components/PreviewBanner.tsx';
 import { useSession } from './lib/auth.ts';
+import { ROUTER_BASENAME, STATIC_PREVIEW } from './lib/preview.ts';
 
 const PrivateRoute = ({ children }: { children: ReactNode }) => {
   const { data: user, isLoading } = useSession();
@@ -28,7 +30,8 @@ const PublicOnlyRoute = ({ children }: { children: ReactNode }) => {
 
 function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={ROUTER_BASENAME}>
+      {STATIC_PREVIEW && <PreviewBanner />}
       <Routes>
         <Route
           path="/"
