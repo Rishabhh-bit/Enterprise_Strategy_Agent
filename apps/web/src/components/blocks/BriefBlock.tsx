@@ -13,6 +13,7 @@ const BriefBlock = ({ block }: Props) => (
 
     <div>
       <div className="brief-section-title">Options</div>
+      <div style={{ overflowX: 'auto' }}>
       <table>
         <thead>
           <tr>
@@ -50,6 +51,7 @@ const BriefBlock = ({ block }: Props) => (
           ))}
         </tbody>
       </table>
+      </div>
     </div>
 
     <div>

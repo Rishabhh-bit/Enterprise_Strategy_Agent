@@ -61,9 +61,16 @@ Honest status per task (`Done` / `Partial` / `Not started`). A task is `Done` on
 ## Phase 6: Product Experience
 | Task | Status | Notes |
 |---|---|---|
-| P6.1–P6.8 | Not started | — |
+| P6.1 Landing page (`/`) | Done | [docs/proof/P6.1.md](proof/P6.1.md) (hero, interactive Turn + EvidencePanel, trust section, pricing table, FAQ, footer) |
+| P6.2 Public `/pricing`, `/security`, `/terms`, `/privacy`, `/demo` | Done | [docs/proof/P6.2.md](proof/P6.2.md) (public pages + read-only interactive example) |
+| P6.3 Ephemeral sample-data demo | Done | [docs/proof/P6.3.md](proof/P6.3.md) (`POST /demo/start`, 24h tenant + 10-run cap, `purge_expired_demo_tenants`) |
+| P6.4 Rail & keyboard shortcuts | Done | [docs/proof/P6.4.md](proof/P6.4.md) (workspace name, `g t`, `g s`, `n`, `/`, `?` modal) |
+| P6.5 Composer ergonomics | Done | [docs/proof/P6.5.md](proof/P6.5.md) (`@source` chips, file drop, `/brief`, `/chart`, `/compare`, `/watch`, `Ctrl/Cmd+Enter`, 4k cap) |
+| P6.6 Suggestions, saved questions & feedback | Done | [docs/proof/P6.6.md](proof/P6.6.md) (`GET /threads/suggestions`, `POST /messages/{id}/feedback`, `/saved-questions`) |
+| P6.7 Exhibit CSV export & responsive tables | Done | [docs/proof/P6.7.md](proof/P6.7.md) (`Export CSV`, `overflowX: auto` wrappers) |
+| P6.8 Visual & UI audit | Done | [docs/proof/P6.8.md](proof/P6.8.md) (`ui-audit.mjs` 0 violations; 1440px light/dark & 390px light screenshots inspected) |
 | P6.9 Realistic sample data | Done | [docs/proof/P6.9.md](proof/P6.9.md) (`scripts/make_sample.py`: 2k accounts, 48k usage rows, churn/tickets/NPS/pricing, 6 multi-page PDFs) |
-| P6.10 | Not started | — |
+| P6.10 Full Phase 6 verification | Done | [docs/proof/P6.10.md](proof/P6.10.md) (`ruff`, `mypy --strict`, `116 passed` API tests, `18 passed` vitest, Playwright e2e passed) |
 
 ## Phase 7: Ship It
 | Task | Status | Notes |

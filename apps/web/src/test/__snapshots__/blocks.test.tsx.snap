@@ -62,60 +62,64 @@ exports[`Ledger block components > renders BriefBlock fixture 1`] = `
       >
         Options
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>
-              Option
-            </th>
-            <th>
-              Effect
-            </th>
-            <th
-              class="num"
-            >
-              Cost
-            </th>
-            <th>
-              Time to impact
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>
-              Proactive CSM outreach
-            </td>
-            <td>
-              -0.8pp churn
-            </td>
-            <td
-              class="num"
-            >
-              $45,000
-            </td>
-            <td>
-              30 days
-            </td>
-          </tr>
-          <tr>
-            <td>
-              Usage-gated renewal discount
-            </td>
-            <td>
-              -1.1pp churn
-            </td>
-            <td
-              class="num"
-            >
-              $120,000
-            </td>
-            <td>
-              60 days
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div
+        style="overflow-x: auto;"
+      >
+        <table>
+          <thead>
+            <tr>
+              <th>
+                Option
+              </th>
+              <th>
+                Effect
+              </th>
+              <th
+                class="num"
+              >
+                Cost
+              </th>
+              <th>
+                Time to impact
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                Proactive CSM outreach
+              </td>
+              <td>
+                -0.8pp churn
+              </td>
+              <td
+                class="num"
+              >
+                $45,000
+              </td>
+              <td>
+                30 days
+              </td>
+            </tr>
+            <tr>
+              <td>
+                Usage-gated renewal discount
+              </td>
+              <td>
+                -1.1pp churn
+              </td>
+              <td
+                class="num"
+              >
+                $120,000
+              </td>
+              <td>
+                60 days
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
     <div>
       <div
@@ -242,35 +246,39 @@ exports[`Ledger block components > renders Exhibit fixture 1`] = `
         </button>
       </div>
     </div>
-    <table>
-      <thead>
-        <tr>
-          <th>
-            month
-          </th>
-          <th>
-            churn_pct
-          </th>
-          <th>
-            segment
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td
-            class="muted"
-            colspan="3"
-          >
-            Result 
-            res_churn_monthly
-             (
-            bar
-            )
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <div
+      style="overflow-x: auto;"
+    >
+      <table>
+        <thead>
+          <tr>
+            <th>
+              month
+            </th>
+            <th>
+              churn_pct
+            </th>
+            <th>
+              segment
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td
+              class="muted"
+              colspan="3"
+            >
+              Result 
+              res_churn_monthly
+               (
+              bar
+              )
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </figure>
 </div>
 `;
@@ -493,32 +501,36 @@ exports[`Ledger block components > renders full message fixture in order 1`] = `
           </button>
         </div>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>
-              month
-            </th>
-            <th>
-              churn_pct
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td
-              class="muted"
-              colspan="2"
-            >
-              Result 
-              res_churn_monthly
-               (
-              bar
-              )
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div
+        style="overflow-x: auto;"
+      >
+        <table>
+          <thead>
+            <tr>
+              <th>
+                month
+              </th>
+              <th>
+                churn_pct
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td
+                class="muted"
+                colspan="2"
+              >
+                Result 
+                res_churn_monthly
+                 (
+                bar
+                )
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </figure>
     <section
       aria-label="Decision brief"
@@ -542,60 +554,64 @@ exports[`Ledger block components > renders full message fixture in order 1`] = `
         >
           Options
         </div>
-        <table>
-          <thead>
-            <tr>
-              <th>
-                Option
-              </th>
-              <th>
-                Effect
-              </th>
-              <th
-                class="num"
-              >
-                Cost
-              </th>
-              <th>
-                Time to impact
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>
-                Proactive CSM outreach
-              </td>
-              <td>
-                -0.8pp churn
-              </td>
-              <td
-                class="num"
-              >
-                $45,000
-              </td>
-              <td>
-                30 days
-              </td>
-            </tr>
-            <tr>
-              <td>
-                Usage-gated renewal discount
-              </td>
-              <td>
-                -1.1pp churn
-              </td>
-              <td
-                class="num"
-              >
-                $120,000
-              </td>
-              <td>
-                60 days
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div
+          style="overflow-x: auto;"
+        >
+          <table>
+            <thead>
+              <tr>
+                <th>
+                  Option
+                </th>
+                <th>
+                  Effect
+                </th>
+                <th
+                  class="num"
+                >
+                  Cost
+                </th>
+                <th>
+                  Time to impact
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  Proactive CSM outreach
+                </td>
+                <td>
+                  -0.8pp churn
+                </td>
+                <td
+                  class="num"
+                >
+                  $45,000
+                </td>
+                <td>
+                  30 days
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  Usage-gated renewal discount
+                </td>
+                <td>
+                  -1.1pp churn
+                </td>
+                <td
+                  class="num"
+                >
+                  $120,000
+                </td>
+                <td>
+                  60 days
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
       <div>
         <div

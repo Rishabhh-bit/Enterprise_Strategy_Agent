@@ -121,6 +121,17 @@ def check_run_limits(
     user_id: uuid.UUID | None = None,
     estimated_cost_usd: float = 0.0,
 ) -> None:
+    tenant = db.scalars(select(Tenant).where(Tenant.id == tenant_id)).first()
+    if tenant is not None and tenant.demo_expires_at is not None:
+        demo_runs = int(
+            db.scalar(select(func.count(Run.id)).where(Run.tenant_id == tenant_id)) or 0
+        )
+        if demo_runs >= 10:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Demo workspace is limited to 10 runs. Sign up for a full workspace.",
+            )
+
     plan = _effective_tenant_plan(db, tenant_id)
     spec = get_plan(plan)
     ceiling = PLAN_DAILY_COST_CEILING_USD.get(plan, 1.0)
