@@ -61,6 +61,7 @@ class TransferOwnershipRequest(BaseModel):
 class WorkspacePatch(BaseModel):
     name: str | None = None
     workspace_context: str | None = Field(default=None, max_length=500)
+    disable_external_research: bool | None = None
 
 
 @router.get("/admin/audit")
@@ -271,7 +272,7 @@ def transfer_ownership(
 def get_workspace(
     user: Annotated[CurrentUser, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
-) -> dict[str, str]:
+) -> dict[str, object]:
     tenant = db.scalars(select(Tenant).where(Tenant.id == user.tenant_id)).first()
     if tenant is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Workspace not found")
@@ -280,6 +281,7 @@ def get_workspace(
         "name": tenant.name,
         "plan": tenant.plan,
         "workspace_context": tenant.workspace_context or "",
+        "disable_external_research": bool(tenant.disable_external_research),
     }
 
 
@@ -288,7 +290,7 @@ def update_workspace(
     body: WorkspacePatch,
     user: Annotated[CurrentUser, Depends(_require_admin)],
     db: Annotated[Session, Depends(get_db)],
-) -> dict[str, str]:
+) -> dict[str, object]:
     tenant = db.scalars(select(Tenant).where(Tenant.id == user.tenant_id)).first()
     if tenant is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Workspace not found")
@@ -296,6 +298,8 @@ def update_workspace(
         tenant.name = body.name.strip()
     if body.workspace_context is not None:
         tenant.workspace_context = body.workspace_context.strip()[:500]
+    if body.disable_external_research is not None:
+        tenant.disable_external_research = body.disable_external_research
     append_audit_log(
         db=db,
         tenant_id=user.tenant_id,
@@ -309,6 +313,7 @@ def update_workspace(
         "name": tenant.name,
         "plan": tenant.plan,
         "workspace_context": tenant.workspace_context or "",
+        "disable_external_research": bool(tenant.disable_external_research),
     }
 
 
