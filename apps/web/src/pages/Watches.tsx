@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../lib/api.ts';
 import { TrashIcon } from '../ui/icons.tsx';
 
@@ -15,10 +15,17 @@ interface WatchItem {
 
 const Watches = () => {
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [question, setQuestion] = useState(() => searchParams.get('question') || '');
   const [field, setField] = useState('overall_churn_pct');
   const [value, setValue] = useState('5.0');
+
+  const { data: usage } = useQuery<{ features: { watches: boolean } }>({
+    queryKey: ['billing', 'usage'],
+    queryFn: () => apiFetch<{ features: { watches: boolean } }>('/billing/usage'),
+  });
+  const watchesLocked = usage ? !usage.features.watches : false;
 
   const { data: watches = [] } = useQuery<WatchItem[]>({
     queryKey: ['watches'],
@@ -61,6 +68,29 @@ const Watches = () => {
         <h1 style={{ fontSize: '20px', fontWeight: 600, marginBottom: 'var(--s1)' }}>Watches</h1>
         <p className="muted">Scheduled metric checks with threshold alerts.</p>
       </div>
+
+      {watchesLocked && (
+        <div
+          style={{
+            border: '1px solid var(--rule)',
+            background: 'var(--surface)',
+            padding: 'var(--s4)',
+            borderRadius: 'var(--radius)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 'var(--s3)',
+            flexWrap: 'wrap',
+          }}
+        >
+          <span className="muted" style={{ fontSize: '13px' }}>
+            Scheduled watches require a Pro or Enterprise plan.
+          </span>
+          <button type="button" className="btn-primary" onClick={() => navigate('/settings')}>
+            Upgrade to Pro
+          </button>
+        </div>
+      )}
 
       <form
         onSubmit={(e) => {

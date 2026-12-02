@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from esa.auth import CurrentUser, get_current_user, require_role
 from esa.db import get_db, set_tenant_context
+from esa.limits import assert_feature_enabled
 from esa.models import Watch
 from esa.notifications import EmailNotifier
 
@@ -108,6 +109,7 @@ def create_watch(
     db: Annotated[Session, Depends(get_db)],
 ) -> WatchOut:
     set_tenant_context(db, user.tenant_id)
+    assert_feature_enabled(db, user.tenant_id, "watches")
     w = Watch(
         id=uuid.uuid4(),
         tenant_id=user.tenant_id,

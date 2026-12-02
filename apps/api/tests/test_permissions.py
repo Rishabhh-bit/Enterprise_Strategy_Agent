@@ -17,6 +17,10 @@ def test_permission_matrix_and_audit_chain() -> None:
     assert res.status_code == 200
     tenant_id = uuid.UUID(res.json()["tenant_id"])
 
+    with SessionLocal() as db:
+        db.execute(text("UPDATE tenants SET plan = 'pro' WHERE id = :tid"), {"tid": tenant_id})
+        db.commit()
+
     try:
         # Owner invites Viewer and Analyst
         v_inv = owner.post(

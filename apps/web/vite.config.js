@@ -22,6 +22,8 @@ export default defineConfig({
       '/watches': API_TARGET,
       '/admin': API_TARGET,
       '/workspace': API_TARGET,
+      '/plans': API_TARGET,
+      '/billing': API_TARGET,
       '/healthz': API_TARGET,
     },
   },

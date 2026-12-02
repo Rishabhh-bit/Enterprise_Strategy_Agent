@@ -30,6 +30,10 @@ def test_p47_team_invite_roles_transfer_and_remove() -> None:
             },
         )
         assert s_resp.status_code == 200
+        tenant_id = uuid.UUID(s_resp.json()["tenant_id"])
+        with SessionLocal() as db:
+            db.execute(text("UPDATE tenants SET plan = 'pro' WHERE id = :tid"), {"tid": tenant_id})
+            db.commit()
 
         inv = client.post(
             "/admin/invitations",
@@ -76,6 +80,10 @@ def test_p48_file_delete_purge_export_zip_and_workspace_delete() -> None:
             },
         )
         assert s_resp.status_code == 200
+        tenant_id = uuid.UUID(s_resp.json()["tenant_id"])
+        with SessionLocal() as db:
+            db.execute(text("UPDATE tenants SET plan = 'pro' WHERE id = :tid"), {"tid": tenant_id})
+            db.commit()
         tenant_id = uuid.UUID(s_resp.json()["tenant_id"])
 
         csv_bytes = b"id,amount\n1,100\n2,200\n"

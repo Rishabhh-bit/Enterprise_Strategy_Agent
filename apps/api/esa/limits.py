@@ -1,12 +1,16 @@
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from typing import Annotated
 
-from fastapi import HTTPException, status
+from fastapi import Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from esa.db import set_tenant_context
-from esa.models import File, Run, Tenant
+from esa.auth import CurrentUser, get_current_user
+from esa.db import get_db, set_tenant_context
+from esa.models import File, Run, Tenant, User
+from esa.plans import FeatureName, effective_plan_id, get_plan
 
 PLAN_DAILY_COST_CEILING_USD: dict[str, float] = {
     "free": 1.0,
@@ -14,32 +18,61 @@ PLAN_DAILY_COST_CEILING_USD: dict[str, float] = {
     "enterprise": 250.0,
 }
 
-PLAN_STORAGE_LIMITS: dict[str, dict[str, int]] = {
-    "free": {
-        "max_file_bytes": 50 * 1024 * 1024,
-        "max_storage_bytes": 500 * 1024 * 1024,
-        "max_files": 25,
-    },
-    "pro": {
-        "max_file_bytes": 250 * 1024 * 1024,
-        "max_storage_bytes": 10 * 1024 * 1024 * 1024,
-        "max_files": 500,
-    },
-    "enterprise": {
-        "max_file_bytes": 1024 * 1024 * 1024,
-        "max_storage_bytes": 100 * 1024 * 1024 * 1024,
-        "max_files": 10000,
-    },
-}
-
 USER_RUNS_PER_HOUR = 30
 USER_MAX_CONCURRENT_RUNS = 2
 
 
-def get_tenant_plan_storage_limits(db: Session, tenant_id: uuid.UUID) -> dict[str, int]:
+def _effective_tenant_plan(db: Session, tenant_id: uuid.UUID) -> str:
     tenant = db.scalars(select(Tenant).where(Tenant.id == tenant_id)).first()
-    plan = tenant.plan if tenant else "free"
-    return PLAN_STORAGE_LIMITS.get(plan, PLAN_STORAGE_LIMITS["free"])
+    if tenant is None:
+        return "free"
+    return effective_plan_id(
+        tenant.plan,
+        tenant.subscription_status,
+        tenant.grace_period_ends_at,
+    )
+
+
+def assert_feature_enabled(db: Session, tenant_id: uuid.UUID, feature: FeatureName) -> None:
+    set_tenant_context(db, tenant_id)
+    plan_id = _effective_tenant_plan(db, tenant_id)
+    spec = get_plan(plan_id)
+    if not getattr(spec.features, feature):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Feature '{feature}' requires a Pro or Enterprise plan. Upgrade at /settings.",
+        )
+
+
+def require_feature(feature: FeatureName) -> Callable[..., CurrentUser]:
+    def _dep(
+        user: Annotated[CurrentUser, Depends(get_current_user)],
+        db: Annotated[Session, Depends(get_db)],
+    ) -> CurrentUser:
+        assert_feature_enabled(db, user.tenant_id, feature)
+        return user
+
+    return _dep
+
+
+def check_seat_limit(db: Session, tenant_id: uuid.UUID) -> None:
+    set_tenant_context(db, tenant_id)
+    spec = get_plan(_effective_tenant_plan(db, tenant_id))
+    seats_used = db.scalar(select(func.count(User.id)).where(User.tenant_id == tenant_id))
+    if int(seats_used or 0) >= spec.limits.seats:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Plan seat limit reached ({spec.limits.seats} seats). Upgrade at /settings.",
+        )
+
+
+def get_tenant_plan_storage_limits(db: Session, tenant_id: uuid.UUID) -> dict[str, int]:
+    spec = get_plan(_effective_tenant_plan(db, tenant_id))
+    return {
+        "max_file_bytes": spec.limits.max_file_mb * 1024 * 1024,
+        "max_storage_bytes": int(spec.limits.storage_gb * 1024 * 1024 * 1024),
+        "max_files": spec.limits.max_files,
+    }
 
 
 def check_upload_limits(db: Session, tenant_id: uuid.UUID, new_bytes: int) -> None:
@@ -88,8 +121,8 @@ def check_run_limits(
     user_id: uuid.UUID | None = None,
     estimated_cost_usd: float = 0.0,
 ) -> None:
-    tenant = db.scalars(select(Tenant).where(Tenant.id == tenant_id)).first()
-    plan = tenant.plan if tenant else "free"
+    plan = _effective_tenant_plan(db, tenant_id)
+    spec = get_plan(plan)
     ceiling = PLAN_DAILY_COST_CEILING_USD.get(plan, 1.0)
     spent = get_tenant_daily_cost(db, tenant_id)
     if spent + estimated_cost_usd >= ceiling:
@@ -98,6 +131,44 @@ def check_run_limits(
             detail=(
                 f"Daily cost ceiling of ${ceiling:.2f} for plan '{plan}' reached "
                 f"(spent ${spent:.2f}). Upgrade your plan at /settings."
+            ),
+        )
+
+    month_ago = datetime.now(UTC) - timedelta(days=30)
+    monthly_spend = float(
+        db.scalar(
+            select(func.coalesce(func.sum(Run.cost_usd), 0.0)).where(
+                Run.tenant_id == tenant_id,
+                Run.created_at >= month_ago,
+            )
+        )
+        or 0.0
+    )
+    if monthly_spend + estimated_cost_usd >= spec.limits.llm_budget_usd_month:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=(
+                f"Monthly LLM budget of ${spec.limits.llm_budget_usd_month:.2f} "
+                f"for plan '{plan}' reached. Upgrade your plan at /settings."
+            ),
+        )
+
+    day_ago = datetime.now(UTC) - timedelta(days=1)
+    daily_runs = int(
+        db.scalar(
+            select(func.count(Run.id)).where(
+                Run.tenant_id == tenant_id,
+                Run.created_at >= day_ago,
+            )
+        )
+        or 0
+    )
+    if daily_runs >= spec.limits.runs_per_day:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=(
+                f"Daily run limit of {spec.limits.runs_per_day} for plan '{plan}' reached. "
+                "Upgrade your plan at /settings."
             ),
         )
 

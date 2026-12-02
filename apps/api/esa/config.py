@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     esa_turnstile_site_key: str = ""
     stripe_secret_key: str = ""
     stripe_webhook_secret: str = ""
+    stripe_price_pro: str = ""
+    stripe_price_enterprise: str = ""
 
     embedding_dim: int = 1024
 

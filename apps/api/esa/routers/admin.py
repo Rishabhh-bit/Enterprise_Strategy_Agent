@@ -23,6 +23,7 @@ from esa.auth import (
 from esa.config import get_settings
 from esa.db import get_db, set_tenant_context
 from esa.email import EmailMessage, get_email_provider, render_invite_email
+from esa.limits import assert_feature_enabled, check_seat_limit
 from esa.models import (
     AuditLog,
     AuthToken,
@@ -68,6 +69,7 @@ def get_audit_log(
     db: Annotated[Session, Depends(get_db)],
 ) -> list[dict[str, str]]:
     set_tenant_context(db, user.tenant_id)
+    assert_feature_enabled(db, user.tenant_id, "audit_log")
     append_audit_log(
         db=db,
         tenant_id=user.tenant_id,
@@ -125,6 +127,8 @@ def invite_user(
     db: Annotated[Session, Depends(get_db)],
 ) -> dict[str, str]:
     set_tenant_context(db, user.tenant_id)
+    assert_feature_enabled(db, user.tenant_id, "roles")
+    check_seat_limit(db, user.tenant_id)
     email = body.email.strip().lower()
     existing = db.scalars(select(User).where(User.email == email)).first()
     if existing is not None:
@@ -183,6 +187,7 @@ def change_user_role(
     db: Annotated[Session, Depends(get_db)],
 ) -> dict[str, str]:
     set_tenant_context(db, user.tenant_id)
+    assert_feature_enabled(db, user.tenant_id, "roles")
     target = db.scalars(
         select(User).where(User.id == target_user_id, User.tenant_id == user.tenant_id)
     ).first()

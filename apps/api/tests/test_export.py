@@ -23,6 +23,7 @@ def test_brief_export_pdf_and_pptx() -> None:
 
     with SessionLocal() as db:
         set_tenant_context(db, tenant_id)
+        db.execute(text("UPDATE tenants SET plan = 'pro' WHERE id = :tid"), {"tid": tenant_id})
         db.add(Thread(id=thread_id, tenant_id=tenant_id, user_id=user_id, title="Export Test"))
         db.flush()
         db.add(

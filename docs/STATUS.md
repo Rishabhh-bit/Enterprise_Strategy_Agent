@@ -53,7 +53,10 @@ Honest status per task (`Done` / `Partial` / `Not started`). A task is `Done` on
 ## Phase 5: Billing and Plans
 | Task | Status | Notes |
 |---|---|---|
-| P5.1–P5.4 | Not started | — |
+| P5.1 One source of truth | Done | [docs/proof/P5.1.md](proof/P5.1.md) (`esa/plans.py`, `GET /plans`, `limits.py` wired, `docs/UNIT_ECONOMICS.md`) |
+| P5.2 Stripe | Partial | [docs/proof/P5.2.md](proof/P5.2.md) (Checkout, Portal, signed webhook + `stripe_events` idempotency, 7-day grace; needs live Stripe keys for CLI test) |
+| P5.3 Server-side gating | Done | [docs/proof/P5.3.md](proof/P5.3.md) (`require_feature` / `assert_feature_enabled`, seat/daily/monthly limits, locked UI states) |
+| P5.4 Usage page | Done | [docs/proof/P5.4.md](proof/P5.4.md) (`GET /billing/usage`, Settings `Plan and usage` + 80%/100% alert thresholds) |
 
 ## Phase 6: Product Experience
 | Task | Status | Notes |
