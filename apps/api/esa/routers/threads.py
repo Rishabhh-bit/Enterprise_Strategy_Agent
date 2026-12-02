@@ -15,7 +15,17 @@ from esa.auth import CurrentUser, get_current_user
 from esa.config import get_settings
 from esa.db import SessionLocal, get_db, set_tenant_context
 from esa.limits import check_run_limits
-from esa.models import Dataset, File, Message, Run, RunEvent, Thread, User
+from esa.models import (
+    Dataset,
+    Feedback,
+    File,
+    Message,
+    Run,
+    RunEvent,
+    SavedQuestion,
+    Thread,
+    User,
+)
 from esa.runs import TERMINAL_EVENTS, run_durable_execution
 
 router = APIRouter(tags=["threads"])
@@ -114,32 +124,62 @@ def create_thread(
 def thread_suggestions(
     user: Annotated[CurrentUser, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
-) -> dict[str, list[object]]:
+) -> dict[str, Any]:
     set_tenant_context(db, user.tenant_id)
-    ready_files = db.scalars(
-        select(File)
-        .where(File.tenant_id == user.tenant_id, File.status == "ready")
-        .order_by(desc(File.created_at))
-    ).all()
-    sources: list[dict[str, object]] = []
-    suggestions: list[str] = []
-    for f in ready_files:
-        sources.append(
-            {
-                "id": str(f.id),
-                "name": f.name,
-                "row_count": f.row_count if f.row_count is not None else (f.page_count or 0),
-                "col_count": f.col_count,
-                "page_count": f.page_count,
-                "source_kind": f.source_kind,
-                "updated_at": f.created_at.strftime("%Y-%m-%d %H:%M"),
-            }
-        )
+    ready_files = {
+        f.id: f
+        for f in db.scalars(
+            select(File).where(File.tenant_id == user.tenant_id, File.status == "ready")
+        ).all()
+    }
     datasets = db.scalars(
         select(Dataset)
         .where(Dataset.tenant_id == user.tenant_id)
         .order_by(desc(Dataset.updated_at))
     ).all()
+
+    sources: list[dict[str, object]] = []
+    seen_files: set[uuid.UUID] = set()
+    for ds in datasets:
+        f = ready_files.get(ds.current_file_id) if ds.current_file_id else None
+        if f is None:
+            continue
+        seen_files.add(f.id)
+        sources.append(
+            {
+                "id": str(f.id),
+                "dataset_id": str(ds.id),
+                "alias": ds.alias,
+                "name": ds.display_name,
+                "version": f.version,
+                "status": f.status,
+                "row_count": f.row_count if f.row_count is not None else (f.page_count or 0),
+                "col_count": f.col_count,
+                "page_count": f.page_count,
+                "source_kind": f.source_kind,
+                "updated_at": f.created_at.isoformat(),
+            }
+        )
+    for f in sorted(ready_files.values(), key=lambda x: x.created_at, reverse=True):
+        if f.id in seen_files:
+            continue
+        sources.append(
+            {
+                "id": str(f.id),
+                "dataset_id": None,
+                "alias": None,
+                "name": f.name,
+                "version": f.version,
+                "status": f.status,
+                "row_count": f.row_count if f.row_count is not None else (f.page_count or 0),
+                "col_count": f.col_count,
+                "page_count": f.page_count,
+                "source_kind": f.source_kind,
+                "updated_at": f.created_at.isoformat(),
+            }
+        )
+
+    suggestions: list[str] = []
     seen_suggestions: set[str] = set()
     for ds in datasets:
         for s in ds.suggestions or []:
@@ -151,9 +191,13 @@ def thread_suggestions(
         if len(suggestions) >= 3:
             break
     if not suggestions and ready_files:
-        for f in ready_files[:3]:
+        for f in list(ready_files.values())[:3]:
             suggestions.append(f"Summarize key findings and metrics from {f.name}.")
-    return {"sources": list(sources), "suggestions": list(suggestions[:3])}
+    return {
+        "sources": list(sources[:5]),
+        "total_sources": len(sources),
+        "suggestions": list(suggestions[:3]),
+    }
 
 
 @router.get("/threads/{thread_id}", response_model=ThreadDetailOut)
@@ -355,5 +399,90 @@ def cancel_run(
     run.cancel_requested = True
     if run.status in ("queued", "pending", "running"):
         run.status = "cancelled"
+    db.commit()
+    return {"ok": True}
+
+
+class FeedbackCreate(BaseModel):
+    rating: int
+    note: str = ""
+
+
+@router.post("/messages/{message_id}/feedback")
+def submit_feedback(
+    message_id: uuid.UUID,
+    body: FeedbackCreate,
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict[str, str]:
+    set_tenant_context(db, user.tenant_id)
+    msg = db.scalars(select(Message).where(Message.id == message_id)).first()
+    if msg is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Message not found")
+    rating = 1 if body.rating >= 0 else -1
+    fb = Feedback(
+        id=uuid.uuid4(),
+        tenant_id=user.tenant_id,
+        user_id=user.id,
+        message_id=message_id,
+        rating=rating,
+        note=body.note.strip()[:500],
+    )
+    db.add(fb)
+    db.commit()
+    return {"id": str(fb.id), "status": "saved"}
+
+
+class SavedQuestionCreate(BaseModel):
+    question: str
+
+
+@router.get("/saved-questions")
+def list_saved_questions(
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> list[dict[str, str]]:
+    set_tenant_context(db, user.tenant_id)
+    rows = db.scalars(
+        select(SavedQuestion)
+        .where(SavedQuestion.tenant_id == user.tenant_id)
+        .order_by(desc(SavedQuestion.created_at))
+        .limit(20)
+    ).all()
+    return [{"id": str(r.id), "question": r.question} for r in rows]
+
+
+@router.post("/saved-questions", status_code=status.HTTP_201_CREATED)
+def create_saved_question(
+    body: SavedQuestionCreate,
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict[str, str]:
+    set_tenant_context(db, user.tenant_id)
+    q = body.question.strip()[:500]
+    if not q:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Question required")
+    row = SavedQuestion(
+        id=uuid.uuid4(),
+        tenant_id=user.tenant_id,
+        user_id=user.id,
+        question=q,
+    )
+    db.add(row)
+    db.commit()
+    return {"id": str(row.id), "question": row.question}
+
+
+@router.delete("/saved-questions/{saved_id}")
+def delete_saved_question(
+    saved_id: uuid.UUID,
+    user: Annotated[CurrentUser, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+) -> dict[str, bool]:
+    set_tenant_context(db, user.tenant_id)
+    row = db.scalars(select(SavedQuestion).where(SavedQuestion.id == saved_id)).first()
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+    db.delete(row)
     db.commit()
     return {"ok": True}

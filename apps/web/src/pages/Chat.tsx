@@ -17,9 +17,38 @@ import {
   type ThreadDetail,
 } from '../lib/runs.ts';
 
+interface SourceItem {
+  id: string;
+  name: string;
+  row_count: number;
+  col_count?: number | null;
+  page_count?: number | null;
+  source_kind?: string;
+  status?: string;
+  version?: number;
+  updated_at: string;
+}
+
 interface SuggestionsResponse {
-  sources: Array<{ id: string; name: string; row_count: number; updated_at: string }>;
+  sources: SourceItem[];
+  total_sources?: number;
   suggestions: string[];
+}
+
+interface SavedQuestionItem {
+  id: string;
+  question: string;
+}
+
+function relativeTime(iso: string): string {
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return iso;
+  const mins = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.round(hrs / 24)}d ago`;
 }
 
 interface TurnItem {
@@ -42,12 +71,20 @@ const Chat = () => {
   const [partialBlocks, setPartialBlocks] = useState<Block[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [prefill, setPrefill] = useState<string | undefined>(undefined);
+  const [feedbackSent, setFeedbackSent] = useState<Record<string, number>>({});
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const unsubRef = useRef<(() => void) | null>(null);
   const skipNextLoadRef = useRef<string | null>(null);
 
   const { data: workspace } = useQuery<SuggestionsResponse>({
     queryKey: ['threads', 'suggestions'],
     queryFn: () => apiFetch<SuggestionsResponse>('/threads/suggestions'),
+    retry: false,
+  });
+
+  const { data: savedQuestions = [] } = useQuery<SavedQuestionItem[]>({
+    queryKey: ['saved-questions'],
+    queryFn: () => apiFetch<SavedQuestionItem[]>('/saved-questions'),
     retry: false,
   });
 
@@ -238,12 +275,47 @@ const Chat = () => {
                   marginBottom: 'var(--s4)',
                 }}
               >
-                {workspace.sources.map((src) => (
+                {workspace.sources.slice(0, 5).map((src) => (
                   <li key={src.id} className="mono" style={{ fontSize: '13px' }}>
-                    {src.name} · {src.row_count} rows · {src.updated_at}
+                    <span>{src.name}</span>
+                    {' · '}
+                    <span>
+                      {src.source_kind === 'document' && src.page_count
+                        ? `${src.page_count} pages`
+                        : `${src.row_count.toLocaleString()} rows${src.col_count ? ` · ${src.col_count} columns` : ''}`}
+                    </span>
+                    {src.status ? ` · ${src.status}` : ''}
+                    {' · '}
+                    <span title={src.updated_at}>{relativeTime(src.updated_at)}</span>
                   </li>
                 ))}
               </ul>
+              {(workspace.total_sources ?? workspace.sources.length) > 5 && (
+                <p style={{ marginBottom: 'var(--s3)' }}>
+                  <button type="button" className="btn-ghost" onClick={() => navigate('/upload')}>
+                    All sources ({workspace.total_sources})
+                  </button>
+                </p>
+              )}
+              {savedQuestions.length > 0 && (
+                <div style={{ marginBottom: 'var(--s3)' }}>
+                  <div className="muted" style={{ fontSize: '12px', marginBottom: '4px' }}>
+                    Pinned questions
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s1)' }}>
+                    {savedQuestions.slice(0, 3).map((sq) => (
+                      <button
+                        key={sq.id}
+                        type="button"
+                        style={{ textAlign: 'left', maxWidth: 'var(--measure)' }}
+                        onClick={() => setPrefill(sq.question)}
+                      >
+                        {sq.question}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               {workspace.suggestions.length > 0 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s2)' }}>
                   {workspace.suggestions.slice(0, 3).map((q, idx) => (
@@ -289,9 +361,86 @@ const Chat = () => {
         </section>
       )}
 
-      {turns.map((t) => (
-        <Turn key={t.id} question={t.question} timestamp={t.timestamp} message={t.message} />
-      ))}
+      {turns.map((t) => {
+        const answerBlock = t.message.blocks.find((b) => b.type === 'answer');
+        const answerText = answerBlock && 'text' in answerBlock ? String(answerBlock.text) : '';
+        return (
+          <div key={t.id}>
+            <Turn question={t.question} timestamp={t.timestamp} message={t.message} />
+            <div style={{ display: 'flex', gap: 'var(--s2)', flexWrap: 'wrap', marginTop: 'var(--s2)' }}>
+              {answerText && (
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  style={{ fontSize: '12px', padding: '2px 8px' }}
+                  onClick={() => {
+                    navigator.clipboard?.writeText(answerText);
+                    setCopiedId(t.id);
+                  }}
+                >
+                  {copiedId === t.id ? 'Copied' : 'Copy answer'}
+                </button>
+              )}
+              {t.question && (
+                <>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    style={{ fontSize: '12px', padding: '2px 8px' }}
+                    onClick={() => handleSend(`/brief ${t.question}`)}
+                  >
+                    Create brief
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    style={{ fontSize: '12px', padding: '2px 8px' }}
+                    onClick={async () => {
+                      await apiFetch('/saved-questions', {
+                        method: 'POST',
+                        body: JSON.stringify({ question: t.question }),
+                      });
+                      qc.invalidateQueries({ queryKey: ['saved-questions'] });
+                    }}
+                  >
+                    Pin
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                className="btn-ghost"
+                style={{ fontSize: '12px', padding: '2px 8px' }}
+                disabled={feedbackSent[t.id] !== undefined}
+                onClick={async () => {
+                  await apiFetch(`/messages/${t.id}/feedback`, {
+                    method: 'POST',
+                    body: JSON.stringify({ rating: 1 }),
+                  });
+                  setFeedbackSent((p) => ({ ...p, [t.id]: 1 }));
+                }}
+              >
+                {feedbackSent[t.id] === 1 ? 'Helpful (saved)' : 'Helpful'}
+              </button>
+              <button
+                type="button"
+                className="btn-ghost"
+                style={{ fontSize: '12px', padding: '2px 8px' }}
+                disabled={feedbackSent[t.id] !== undefined}
+                onClick={async () => {
+                  await apiFetch(`/messages/${t.id}/feedback`, {
+                    method: 'POST',
+                    body: JSON.stringify({ rating: -1 }),
+                  });
+                  setFeedbackSent((p) => ({ ...p, [t.id]: -1 }));
+                }}
+              >
+                {feedbackSent[t.id] === -1 ? 'Not helpful (saved)' : 'Not helpful'}
+              </button>
+            </div>
+          </div>
+        );
+      })}
 
       {activeQuestion && (
         <div className="stream-trace" aria-live="polite">
@@ -342,6 +491,7 @@ const Chat = () => {
         isRunning={activeRunId !== null}
         onSend={handleSend}
         onCancel={handleCancel}
+        onFilesDropped={() => navigate('/upload')}
         sources={workspace?.sources.map((s) => ({ id: s.id, name: s.name })) ?? []}
         prefill={prefill}
       />

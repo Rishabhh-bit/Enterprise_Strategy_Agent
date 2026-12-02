@@ -11,10 +11,13 @@ interface ComposerProps {
 }
 
 const SLASH_COMMANDS = [
-  { cmd: '/analyze', label: 'Run tabular data analysis' },
   { cmd: '/brief', label: 'Generate a decision brief' },
-  { cmd: '/search', label: 'Search indexed documents' },
+  { cmd: '/chart', label: 'Create a visual exhibit' },
+  { cmd: '/compare', label: 'Compare segments or periods' },
+  { cmd: '/watch', label: 'Monitor metric on a schedule' },
 ];
+
+const MAX_CHARS = 4000;
 
 const Composer = ({
   isRunning,
@@ -25,12 +28,13 @@ const Composer = ({
   prefill,
 }: ComposerProps) => {
   const [text, setText] = useState('');
+  const [scopedSources, setScopedSources] = useState<string[]>([]);
   const [dragOver, setDragOver] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (prefill) {
-      setText(prefill);
+      setText(prefill.slice(0, MAX_CHARS));
       textareaRef.current?.focus();
     }
   }, [prefill]);
@@ -49,7 +53,9 @@ const Composer = ({
   const handleSend = () => {
     const trimmed = text.trim();
     if (!trimmed || isRunning) return;
-    onSend(trimmed);
+    const prefix = scopedSources.length > 0 ? `${scopedSources.map((s) => `@${s}`).join(' ')} ` : '';
+    const finalPrompt = trimmed.startsWith('@') ? trimmed : `${prefix}${trimmed}`;
+    onSend(finalPrompt.slice(0, MAX_CHARS));
     setText('');
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
@@ -62,7 +68,7 @@ const Composer = ({
       onCancel();
       return;
     }
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if ((e.key === 'Enter' && !e.shiftKey) || (e.key === 'Enter' && (e.metaKey || e.ctrlKey))) {
       e.preventDefault();
       handleSend();
     }
@@ -74,15 +80,17 @@ const Composer = ({
   };
 
   const insertSource = (name: string) => {
+    setScopedSources((prev) => (prev.includes(name) ? prev : [...prev, name]));
     const parts = text.split(/\s+/);
-    parts[parts.length - 1] = `@${name} `;
-    setText(parts.join(' '));
+    parts.pop();
+    setText(parts.join(' ') + (parts.length > 0 ? ' ' : ''));
     textareaRef.current?.focus();
   };
 
   return (
     <div
       className={`ledger-composer ${dragOver ? 'drag-over' : ''}`}
+      style={{ maxWidth: 'var(--col)', width: '100%' }}
       onDragOver={(e) => {
         e.preventDefault();
         setDragOver(true);
@@ -96,6 +104,38 @@ const Composer = ({
         }
       }}
     >
+      {scopedSources.length > 0 && (
+        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '6px' }}>
+          {scopedSources.map((src) => (
+            <span
+              key={src}
+              className="mono"
+              style={{
+                fontSize: '11px',
+                border: '1px solid var(--rule)',
+                borderRadius: 'var(--radius)',
+                padding: '2px 6px',
+                background: 'var(--paper)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+              }}
+            >
+              @{src}
+              <button
+                type="button"
+                aria-label={`Remove ${src}`}
+                className="btn-ghost"
+                style={{ padding: 0, fontSize: '11px' }}
+                onClick={() => setScopedSources((prev) => prev.filter((x) => x !== src))}
+              >
+                x
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+
       {showSlash && (
         <div className="composer-popover" role="listbox" aria-label="Commands">
           {SLASH_COMMANDS.map((item) => (
@@ -111,47 +151,44 @@ const Composer = ({
         </div>
       )}
 
-      {showAt && (
+      {showAt && sources.length > 0 && (
         <div className="composer-popover" role="listbox" aria-label="Sources">
-          {sources.length === 0 ? (
-            <div className="muted" style={{ padding: 'var(--s1) var(--s2)', fontSize: '12px' }}>
-              No sources yet.
-            </div>
-          ) : (
-            sources.map((src) => (
+          {sources
+            .filter((s) => s.name.toLowerCase().includes(lastToken.slice(1).toLowerCase()))
+            .map((s) => (
               <button
-                key={src.id}
+                key={s.id}
                 type="button"
                 className="composer-popover-item"
-                onClick={() => insertSource(src.name)}
+                onClick={() => insertSource(s.name)}
               >
-                @{src.name}
+                <span className="mono">@{s.name}</span>
               </button>
-            ))
-          )}
+            ))}
         </div>
       )}
 
       <textarea
         ref={textareaRef}
-        className="composer-textarea"
-        aria-label="Ask a question"
-        placeholder="Ask a question. Use @ to scope a source or / for commands."
+        rows={2}
+        maxLength={MAX_CHARS}
         value={text}
         onChange={(e) => {
-          setText(e.target.value);
+          setText(e.target.value.slice(0, MAX_CHARS));
           adjustHeight();
         }}
         onKeyDown={handleKeyDown}
-        rows={2}
+        placeholder="Ask a question. Use @ to scope a source or / for commands."
+        aria-label="Ask a question"
       />
 
       <div className="composer-bar">
         <span className="composer-hint">
           Enter to send · Shift+Enter for newline · Esc to stop
+          {text.length >= 3200 ? ` · ${text.length}/${MAX_CHARS}` : ''}
         </span>
         {isRunning ? (
-          <button type="button" onClick={onCancel}>
+          <button type="button" className="btn-ghost" onClick={onCancel}>
             Stop
           </button>
         ) : (

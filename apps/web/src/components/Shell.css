@@ -1,13 +1,13 @@
 .ledger-shell {
   display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
+  grid-template-columns: 220px minmax(0, 1fr);
   min-height: 100vh;
   background: var(--paper);
   color: var(--ink);
 }
 
 .ledger-shell.evidence-open {
-  grid-template-columns: 180px minmax(0, 1fr) 380px;
+  grid-template-columns: 220px minmax(0, 1fr) 380px;
 }
 
 .ledger-rail {
@@ -94,26 +94,25 @@
 }
 
 .rail-signout {
-  background: transparent;
-  border: none;
-  padding: 0;
-  text-align: left;
-  font-size: 13px;
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 5px 10px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink);
+  border-radius: var(--radius);
 }
 
 .ledger-main {
   min-width: 0;
-  padding: var(--s6) var(--s6);
+  padding: var(--s6) var(--s5);
   display: flex;
   flex-direction: column;
 }
 
 .ledger-content {
   width: 100%;
-  max-width: var(--wide);
+  max-width: var(--col);
   margin: 0 auto;
   flex: 1;
 }
@@ -132,7 +131,7 @@
 @media (max-width: 1099px) {
   .ledger-shell,
   .ledger-shell.evidence-open {
-    grid-template-columns: 180px minmax(0, 1fr);
+    grid-template-columns: 220px minmax(0, 1fr);
   }
 
   .ledger-evidence {

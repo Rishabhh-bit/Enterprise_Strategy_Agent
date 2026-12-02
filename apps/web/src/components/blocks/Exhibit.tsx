@@ -57,11 +57,27 @@ const Exhibit = ({ block, rows: propRows }: Props) => {
     exportPlotPng(svgRef.current, `${block.result_id}.png`);
   };
 
+  const handleExportCsv = () => {
+    if (rows.length === 0) return;
+    const esc = (v: unknown) => {
+      const s = String(v ?? '');
+      return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const header = cols.map(esc).join(',');
+    const body = rows.map((r) => cols.map((c) => esc(r[c])).join(',')).join('\n');
+    downloadBlob(`${header}\n${body}\n`, 'text/csv;charset=utf-8', `${block.result_id}.csv`);
+  };
+
   return (
     <figure className="ledger-exhibit">
       <div className="exhibit-header">
         <figcaption className="exhibit-caption">{block.caption}</figcaption>
         <div className="exhibit-actions">
+          {rows.length > 0 && (
+            <button type="button" onClick={handleExportCsv}>
+              Export CSV
+            </button>
+          )}
           {block.kind !== 'table' && (
             <>
               <button type="button" onClick={() => setShowData((v) => !v)}>
@@ -83,6 +99,7 @@ const Exhibit = ({ block, rows: propRows }: Props) => {
       </div>
 
       {showData || rows.length === 0 || block.kind === 'table' ? (
+        <div style={{ overflowX: 'auto' }}>
         <table>
           <thead>
             <tr>
@@ -115,6 +132,7 @@ const Exhibit = ({ block, rows: propRows }: Props) => {
             )}
           </tbody>
         </table>
+        </div>
       ) : (
         <PlotChart kind={block.kind} rows={rows} encoding={block.encoding} svgRef={svgRef} />
       )}

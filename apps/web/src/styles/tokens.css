@@ -16,7 +16,8 @@
   --font-num: "JetBrains Mono", ui-monospace, monospace;
 
   --measure: 68ch;
-  --wide: 880px;
+  --col: 760px;
+  --wide: 760px;
   --radius: 2px;
 
   --s1: 4px;

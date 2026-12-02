@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLogout, useSession } from '../lib/auth.ts';
@@ -29,6 +29,60 @@ const Rail = () => {
   const { mobileMenuOpen, setMobileMenuOpen } = useUiStore();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
+  const [showShortcuts, setShowShortcuts] = useState(false);
+
+  useEffect(() => {
+    let lastKey = '';
+    let lastAt = 0;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inInput =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (e.key === 'Escape' && showShortcuts) {
+        setShowShortcuts(false);
+        return;
+      }
+      if (inInput || e.metaKey || e.ctrlKey || e.altKey) return;
+      const now = Date.now();
+      if (e.key === '?') {
+        e.preventDefault();
+        setShowShortcuts((v) => !v);
+        return;
+      }
+      if (e.key === 'n') {
+        e.preventDefault();
+        navigate('/chat');
+        return;
+      }
+      if (e.key === '/') {
+        const box = document.querySelector<HTMLTextAreaElement>('.ledger-composer textarea');
+        if (box) {
+          e.preventDefault();
+          box.focus();
+        }
+        return;
+      }
+      if (lastKey === 'g' && now - lastAt < 800) {
+        if (e.key === 't') {
+          e.preventDefault();
+          navigate('/chat');
+        } else if (e.key === 's') {
+          e.preventDefault();
+          navigate('/upload');
+        }
+        lastKey = '';
+        return;
+      }
+      lastKey = e.key;
+      lastAt = now;
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [navigate, showShortcuts]);
 
   const { data: threads = [] } = useQuery<ThreadSummary[]>({
     queryKey: ['threads'],
@@ -62,7 +116,14 @@ const Rail = () => {
   return (
     <aside className="ledger-rail" aria-label="Primary navigation">
       <div className="rail-top">
-        <span className="rail-wordmark">ESA</span>
+        <div>
+          <span className="rail-wordmark">ESA</span>
+          {user?.tenant_name && (
+            <div className="muted" style={{ fontSize: '11px', marginTop: '2px' }}>
+              {user.tenant_name}
+            </div>
+          )}
+        </div>
         <button
           type="button"
           className="rail-menu-toggle"
@@ -221,6 +282,45 @@ const Rail = () => {
           </button>
         </div>
       </nav>
+
+      {showShortcuts && (
+        <div
+          role="dialog"
+          aria-label="Keyboard shortcuts"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.4)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 50,
+          }}
+          onClick={() => setShowShortcuts(false)}
+        >
+          <div
+            style={{
+              background: 'var(--surface)',
+              border: '1px solid var(--rule)',
+              borderRadius: 'var(--radius)',
+              padding: 'var(--s5)',
+              width: '320px',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 style={{ fontSize: '15px', fontWeight: 600, marginBottom: 'var(--s3)' }}>
+              Keyboard shortcuts
+            </h3>
+            <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '13px' }}>
+              <li><span className="mono">g t</span> — Go to Threads</li>
+              <li><span className="mono">g s</span> — Go to Sources</li>
+              <li><span className="mono">n</span> — New thread</li>
+              <li><span className="mono">/</span> — Focus composer</li>
+              <li><span className="mono">?</span> — Toggle shortcuts</li>
+            </ul>
+          </div>
+        </div>
+      )}
     </aside>
   );
 };

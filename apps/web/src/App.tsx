@@ -1,6 +1,11 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import AppLayout from './components/layout/AppLayout.tsx';
+import Landing from './pages/Landing.tsx';
+import Pricing from './pages/Pricing.tsx';
+import Security from './pages/Security.tsx';
+import Legal from './pages/Legal.tsx';
+import Demo from './pages/Demo.tsx';
 import Login from './pages/Login.tsx';
 import Chat from './pages/Chat.tsx';
 import Upload from './pages/Upload.tsx';
@@ -26,6 +31,20 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route
+          path="/"
+          element={
+            <PublicOnlyRoute>
+              <Landing />
+            </PublicOnlyRoute>
+          }
+        />
+        <Route path="/pricing" element={<Pricing />} />
+        <Route path="/security" element={<Security />} />
+        <Route path="/terms" element={<Legal kind="terms" />} />
+        <Route path="/privacy" element={<Legal kind="privacy" />} />
+        <Route path="/demo" element={<Demo />} />
+
+        <Route
           path="/login"
           element={
             <PublicOnlyRoute>
@@ -33,6 +52,17 @@ function App() {
             </PublicOnlyRoute>
           }
         />
+        <Route
+          path="/signup"
+          element={
+            <PublicOnlyRoute>
+              <Login />
+            </PublicOnlyRoute>
+          }
+        />
+        <Route path="/forgot" element={<Login />} />
+        <Route path="/reset" element={<Login />} />
+        <Route path="/verify" element={<Login />} />
 
         <Route
           path="/"
@@ -42,7 +72,6 @@ function App() {
             </PrivateRoute>
           }
         >
-          <Route index element={<Navigate to="/chat" replace />} />
           <Route path="chat/:threadId?" element={<Chat />} />
           <Route path="upload" element={<Upload />} />
           <Route path="reports" element={<Reports />} />
@@ -50,7 +79,7 @@ function App() {
           <Route path="settings/*" element={<Settings />} />
         </Route>
 
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );
