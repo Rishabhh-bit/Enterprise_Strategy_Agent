@@ -61,7 +61,9 @@ Honest status per task (`Done` / `Partial` / `Not started`). A task is `Done` on
 ## Phase 6: Product Experience
 | Task | Status | Notes |
 |---|---|---|
-| P6.1–P6.10 | Not started | Ledger shell/blocks exist; marketing/landing, demo, datasets, visual QA pending |
+| P6.1–P6.8 | Not started | — |
+| P6.9 Realistic sample data | Done | [docs/proof/P6.9.md](proof/P6.9.md) (`scripts/make_sample.py`: 2k accounts, 48k usage rows, churn/tickets/NPS/pricing, 6 multi-page PDFs) |
+| P6.10 | Not started | — |
 
 ## Phase 7: Ship It
 | Task | Status | Notes |
