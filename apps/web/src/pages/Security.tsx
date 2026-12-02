@@ -14,7 +14,11 @@ const Security = () => (
       </p>
       <h2 style={{ fontSize: '18px', fontWeight: 600 }}>LLM Data Handling</h2>
       <p className="muted">
-        API requests to configured LLM providers use zero-retention/no-training API terms. Sample values from PII-flagged columns (email, phone, SSN, card numbers) are never sent in prompts.
+        API requests to configured LLM providers use zero-retention/no-training API terms. Sample values and bounds from PII-flagged columns (email, phone, SSN, card numbers) are never sent in prompts. Workspaces can also disable external research in Settings.
+      </p>
+      <h2 style={{ fontSize: '18px', fontWeight: 600 }}>Cookies and Trackers</h2>
+      <p className="muted">
+        ESA uses essential HttpOnly session cookies only and loads zero third-party analytics or advertising trackers.
       </p>
       <h2 style={{ fontSize: '18px', fontWeight: 600 }}>Retention and Deletion</h2>
       <p className="muted">

@@ -73,7 +73,9 @@ def _format_column_profile(col: dict[str, Any]) -> str:
         meta.append(f"null={float(col['null_rate']):.1%}")
     if col.get("distinct_count") is not None:
         meta.append(f"distinct={int(col['distinct_count'])}")
-    if col.get("min_value") is not None or col.get("max_value") is not None:
+    if not col.get("is_pii") and (
+        col.get("min_value") is not None or col.get("max_value") is not None
+    ):
         meta.append(f"range={col.get('min_value')}..{col.get('max_value')}")
     if col.get("is_pii"):
         meta.append("PII")

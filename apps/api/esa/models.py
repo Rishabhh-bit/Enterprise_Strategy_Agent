@@ -32,6 +32,7 @@ class Tenant(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     plan: Mapped[str] = mapped_column(String(64), nullable=False, default="free")
     workspace_context: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    disable_external_research: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     stripe_customer_id: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
     subscription_status: Mapped[str | None] = mapped_column(String(32), nullable=True)
     grace_period_ends_at: Mapped[datetime | None] = mapped_column(

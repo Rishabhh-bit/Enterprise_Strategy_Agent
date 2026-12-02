@@ -63,6 +63,29 @@ const Settings = () => {
     queryFn: () => apiFetch<BillingUsage>('/billing/usage'),
   });
 
+  const { data: workspace } = useQuery<{
+    id: string;
+    name: string;
+    plan: string;
+    workspace_context: string;
+    disable_external_research: boolean;
+  }>({
+    queryKey: ['workspace'],
+    queryFn: () => apiFetch('/workspace'),
+    enabled: !!user,
+  });
+
+  const toggleResearch = useMutation({
+    mutationFn: (disable: boolean) =>
+      apiFetch('/workspace', {
+        method: 'PATCH',
+        body: JSON.stringify({ disable_external_research: disable }),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['workspace'] });
+    },
+  });
+
   useEffect(() => {
     if (searchParams.get('checkout') === 'success') {
       setBillingMsg('Plan updated. All features are now active.');
@@ -205,6 +228,21 @@ const Settings = () => {
                 readOnly
               />
             </div>
+
+            {isAdmin && workspace && (
+              <div className="form-group">
+                <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--s2)', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={workspace.disable_external_research}
+                    disabled={toggleResearch.isPending}
+                    onChange={(e) => toggleResearch.mutate(e.target.checked)}
+                    style={{ width: 'auto' }}
+                  />
+                  <span>Disable external research agent (keep analysis strictly within workspace files)</span>
+                </label>
+              </div>
+            )}
 
             <div className="form-group" style={{ display: 'flex', gap: 'var(--s3)', flexWrap: 'wrap' }}>
               <button type="button" className="btn-ghost" onClick={handleLogoutAll}>

@@ -89,12 +89,15 @@ async def execute_analysis_run(
     scoped_ids = {str(fid) for fid in scope.get("file_ids", [])}
     has_documents = False
     workspace_context = ""
+    disable_external_research = False
 
     with SessionLocal() as db:
         history_summary = build_thread_history_summary(db, tenant_id, thread_id)
         tenant_row = db.scalars(select(Tenant).where(Tenant.id == tenant_id)).first()
-        if tenant_row and tenant_row.workspace_context:
-            workspace_context = tenant_row.workspace_context[:500]
+        if tenant_row:
+            if tenant_row.workspace_context:
+                workspace_context = tenant_row.workspace_context[:500]
+            disable_external_research = bool(tenant_row.disable_external_research)
         set_tenant_context(db, tenant_id)
         datasets = db.scalars(
             select(Dataset).where(Dataset.tenant_id == tenant_id)
@@ -323,6 +326,11 @@ async def execute_analysis_run(
         return out
 
     async def _run_research() -> AgentOutput:
+        if disable_external_research:
+            out = AgentOutput(data={"summary": "", "disabled": True})
+            node_timings["research"] = 0
+            node_outputs["research"] = out
+            return out
         t0 = time.perf_counter()
         out = await ResearchAgent().run(ctx, {"question": question})
         node_timings["research"] = int((time.perf_counter() - t0) * 1000)

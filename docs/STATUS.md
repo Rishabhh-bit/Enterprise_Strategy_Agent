@@ -88,4 +88,7 @@ Honest status per task (`Done` / `Partial` / `Not started`). A task is `Done` on
 ## Phase 8: Legal and Trust
 | Task | Status | Notes |
 |---|---|---|
-| P8.1–P8.4 | Not started | — |
+| P8.1 Legal drafts | Done | [docs/proof/P8.1.md](proof/P8.1.md) (`docs/legal/{TERMS,PRIVACY,SUBPROCESSORS,SECURITY,RETENTION,DPA}.md` marked `DRAFT: needs legal review`) |
+| P8.2 LLM data handling & research toggle | Done | [docs/proof/P8.2.md](proof/P8.2.md) (PII redaction in prompts, `disable_external_research` migration `0020`, Settings toggle, `test_privacy_p8.py`) |
+| P8.3 Marketing claims table | Done | [docs/proof/P8.3.md](proof/P8.3.md) (`docs/CLAIMS.md`) |
+| P8.4 Essential cookies & zero trackers | Done | [docs/proof/P8.4.md](proof/P8.4.md) (zero third-party trackers verified, `118 passed` API + `18 passed` web) |
